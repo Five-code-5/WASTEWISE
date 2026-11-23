@@ -1,0 +1,49 @@
+{% extends "app_base.html" %}
+{% block title %}Picture notices{% endblock %}
+{% block content %}
+<div>
+  <h1>Picture notices</h1>
+  <p class="sub">Post a photo of a place or collected items that junk shops could use. Junk shops see it as a notification and can only view it.</p>
+</div>
+
+<div class="grid2">
+  <div class="wide">
+    {% if rows %}
+    <div class="cards">
+      {% for n in rows %}
+      <div class="card ev">
+        <img class="photo" src="{{ url_for('static', filename='uploads/' ~ n.filename) }}" alt="{{ n.title }}">
+        <h2>{{ n.title }}</h2>
+        <div class="meta">{{ n.place }} · {{ n.barangay.name if n.barangay else 'Whole city' }} · {{ n.created_at.strftime('%b %d') }}</div>
+        {% if n.materials_list %}<div class="chips">{% for m in n.materials_list %}<span class="badge">{{ m }}</span>{% endfor %}</div>{% endif %}
+        {% if n.note %}<p style="margin:0 0 12px;white-space:pre-wrap">{{ n.note }}</p>{% endif %}
+        <form method="post" action="{{ url_for('delete_picture_notice', notice_id=n.id) }}" onsubmit="return confirm('Remove this notice?')">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="btn small danger" type="submit">Remove</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card"><p class="muted" style="margin:0">No picture notices yet. Post the first one on the right.</p></div>
+    {% endif %}
+  </div>
+
+  <div class="card narrow">
+    <h2 style="margin-bottom:16px">New picture notice</h2>
+    <form method="post" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="field"><label for="photo">Photo (JPG, PNG or WebP, up to 5 MB)</label>
+        <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></div>
+      <div class="field"><label for="title">Title</label><input id="title" name="title" required maxlength="120" placeholder="e.g. PET bottles ready for pickup"></div>
+      <div class="field"><label for="place">Where</label><input id="place" name="place" required maxlength="160" placeholder="e.g. Tibanga collection point"></div>
+      <div class="field"><label for="barangay_id">Barangay</label>
+        <select id="barangay_id" name="barangay_id"><option value="">Whole city</option>{% for b in barangays %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Materials shown</label>
+        <div class="checks">{% for m in materials %}<label><input type="checkbox" name="materials" value="{{ m }}"> {{ m }}</label>{% endfor %}</div></div>
+      <div class="field"><label for="note">Note (optional)</label><textarea id="note" name="note" maxlength="2000" placeholder="e.g. About 200 kg, available this week"></textarea></div>
+      <button class="btn block" type="submit">Post notice to junk shops</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "app_base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div>
+  <h1>Your profile</h1>
+  <p class="sub">{{ g.user.email }}</p>
+</div>
+
+<div class="grid2">
+  <div class="card wide">
+    <h2 style="margin-bottom:16px">Details</h2>
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="profile">
+      <div class="field"><label for="name">Full name</label><input id="name" name="name" required value="{{ g.user.name }}"></div>
+      <div class="field"><label for="phone">Phone (optional)</label><input id="phone" name="phone" value="{{ g.user.phone or '' }}"></div>
+      <div class="field"><label for="barangay_id">Your barangay</label>
+        <select id="barangay_id" name="barangay_id" required>
+          {% for b in barangays %}<option value="{{ b.id }}" {{ 'selected' if g.user.barangay_id == b.id }}>{{ b.name }}</option>{% endfor %}
+        </select></div>
+      <button class="btn" type="submit">Save profile</button>
+    </form>
+  </div>
+
+  <div class="card narrow">
+    <h2 style="margin-bottom:16px">Change password</h2>
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="password">
+      <div class="field"><label for="current">Current password</label><input id="current" name="current" type="password" required></div>
+      <div class="field"><label for="new">New password (8+ characters)</label><input id="new" name="new" type="password" minlength="8" required></div>
+      <div class="field"><label for="confirm">Confirm new password</label><input id="confirm" name="confirm" type="password" minlength="8" required></div>
+      <button class="btn block" type="submit">Change password</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "app_base.html" %}
+{% block title %}Residents{% endblock %}
+{% block content %}
+<div>
+  <h1>Residents</h1>
+  <p class="sub">{{ total }} registered resident{{ '' if total == 1 else 's' }}. Remove duplicate or fake accounts here.</p>
+</div>
+
+<div class="card">
+  <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+    <div class="field" style="margin:0;min-width:180px"><label for="barangay">Barangay</label>
+      <select id="barangay" name="barangay">
+        <option value="">All barangays</option>
+        {% for b in barangays %}<option value="{{ b.id }}" {{ 'selected' if barangay_id == b.id }}>{{ b.name }}</option>{% endfor %}
+      </select></div>
+    <div class="field" style="margin:0;flex:1;min-width:200px"><label for="q">Search name, email or username</label>
+      <input id="q" name="q" value="{{ q }}"></div>
+    <label style="display:flex;gap:8px;align-items:center;margin:0 0 10px;font-weight:600">
+      <input type="checkbox" name="dup" value="1" {{ 'checked' if only_dups }}> Possible duplicates only</label>
+    <button class="btn" type="submit">Filter</button>
+  </form>
+</div>
+
+<div class="card flush">
+  <div class="card-head"><h2>{{ rows|length }} shown</h2></div>
+  {% if rows %}
+  <div class="scroll"><table>
+    <thead><tr><th>Name</th><th>Barangay</th><th>Email / username</th><th>Phone</th><th>Registered</th><th></th></tr></thead>
+    <tbody>
+    {% for u in rows %}
+      <tr>
+        <td><b>{{ u.name }}</b>
+          {% if u.id in dups %}<br><span class="badge wait">Possible duplicate</span>{% endif %}</td>
+        <td>{{ u.barangay.name if u.barangay else '-' }}</td>
+        <td>{{ u.email }}{% if u.username %}<br><span class="muted">@{{ u.username }}</span>{% endif %}</td>
+        <td>{{ u.phone or '-' }}</td>
+        <td class="muted">{{ u.created_at.strftime('%b %d, %Y') }}</td>
+        <td>
+                    <form method="post" action="{{ url_for('delete_resident', user_id=u.id) }}"
+                       onsubmit="return confirm('Remove this resident account? This cannot be undone.')">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn small line" type="submit">Remove</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}<div class="empty">No residents match.</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "app_base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div>
+  <h1>Hello, {{ g.user.name.split(' ')[0] }}</h1>
+  <p class="sub">Barangay {{ g.user.barangay.name }}</p>
+</div>
+
+{% if nxt %}
+{% if prefs.remind_day_before and nxt and nxt.days_away <= 1 and nxt.status == 'on_schedule' %}
+<div class="flash ok" role="status">Reminder: collection is {{ nxt.label|lower }}. Please segregate your waste. No segregation, no collection.</div>
+{% endif %}
+{% if prefs.notify_delays and nxt and nxt.status != 'on_schedule' %}
+<div class="flash error" role="status">Heads up: your next pickup is {{ nxt.status_label|lower }}{% if nxt.status_note %} ({{ nxt.status_note }}){% endif %}.</div>
+{% endif %}
+{% set nrow = rows|selectattr('weekday_name', 'equalto', nxt.weekday_name)|first %}
+<div class="pickup">
+  <small>Next waste pickup</small>
+  <div class="when">{{ nxt.label }}</div>
+  <div>{{ nxt.weekday_name }}, {{ nxt.date.strftime('%B %d') }}{% if nxt.time_note %} · {{ nxt.time_note }}{% endif %}</div>
+  {% if nrow and nrow.collects %}<div style="margin-top:8px"><b>Collecting:</b> {{ nrow.collects }}</div>{% endif %}
+  <p style="margin:12px 0 0">
+    <span class="badge {{ '' if nxt.status == 'on_schedule' else 'wait' }}">{{ nxt.status_label }}</span>
+    {% if nxt.status_note %}<span style="margin-left:8px">{{ nxt.status_note }}</span>{% endif %}
+  </p>
+</div>
+{% else %}
+<div class="card">
+  <h2>No schedule yet</h2>
+  <p class="muted" style="margin-bottom:0">CENRO hasn't posted a collection schedule for your barangay yet. Check back soon.</p>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2 style="margin-bottom:6px">Collection days in your barangay</h2>
+  {% for s in rows %}
+    <div class="list-row">
+      <span><b>Every {{ s.weekday_name }}</b>{% if s.time_note %}<br><span class="muted">{{ s.time_note }}</span>{% endif %}
+        {% if s.collects %}<br><span class="muted">Collecting: {{ s.collects }}</span>{% endif %}</span>
+      <span class="badge {{ '' if s.status == 'on_schedule' else 'wait' }}">{{ s.status_label }}</span>
+    </div>
+   {% else %}
+    <p class="muted" style="margin-bottom:0">Nothing posted yet.</p>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+    <h2>Upcoming clean-up events</h2>
+    <a class="btn small line" href="{{ url_for('events') }}">See all</a>
+  </div>
+  {% for e in upcoming_events %}
+    <div class="list-row">
+      <span><b>{{ e.title }}</b><br><span class="muted">{{ e.place }}</span></span>
+      <span class="badge">{{ e.event_date.strftime('%b %d') }}</span>
+    </div>
+  {% else %}
+    <p class="muted" style="margin-bottom:0">No upcoming events yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

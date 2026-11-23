@@ -1,0 +1,65 @@
+{% set portal = 'junkshop' if request.args.get('portal') == 'junkshop' else 'icydo' %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · WasteWise ICYDO and Junkshop System</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#EEF3F1;color:#0F2E2A;font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5}
+  .bar{background:#14302B;color:#fff;padding:0 28px;min-height:64px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .bar .name{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px}
+  .bar .name span{font-size:26px}
+  .bar .tag{color:#CFE3DB;font-size:15px;font-weight:600}
+  .wrap{display:flex;justify-content:center;padding:56px 16px}
+  .card{width:100%;max-width:520px;background:#fff;border:1px solid #DCE5E0;border-radius:22px;padding:28px}
+  h1{margin:0;font-size:38px;font-weight:800;letter-spacing:-.5px}
+  .hint{color:#5D6F69;margin:6px 0 18px}
+  .portals{display:flex;gap:12px;margin-bottom:22px}
+  .portal{flex:1;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid #DCE5E0;background:#fff;color:#0F2E2A;text-decoration:none;font-weight:600}
+  .portal.on{background:#2456B6;border-color:#2456B6;color:#fff}
+  label{display:block;font-weight:700;margin:0 0 8px}
+  .field{margin-bottom:18px}
+  input{width:100%;height:50px;border:1px solid #D6E0DB;background:#ECF1EE;border-radius:12px;padding:0 14px;font:inherit;color:#0F2E2A}
+  input:focus{outline:2px solid #2456B6;background:#fff}
+  button{height:46px;padding:0 22px;border:0;border-radius:12px;background:#2456B6;color:#fff;font:inherit;font-weight:800;cursor:pointer;margin-top:6px}
+  .note{color:#5D6F69;font-size:14px;margin:18px 0 0}
+  .err{background:#FBE4E2;color:#8C1D18;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-weight:600}
+  .ok{background:#E6F4EA;color:#14532D;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-weight:600}
+</style>
+</head>
+<body>
+<header class="bar">
+  <span class="name"><span>♻</span>WasteWise</span>
+  <span class="tag">ICYDO and Junkshop System</span>
+</header>
+<div class="wrap">
+  <div class="card">
+    <h1>Sign in</h1>
+    <p class="hint">Pick your portal first.</p>
+    <div class="portals">
+      <a class="portal {{ 'on' if portal == 'icydo' }}" href="{{ url_for('auth.login', portal='icydo') }}">ICYDO</a>
+      <a class="portal {{ 'on' if portal == 'junkshop' }}" href="{{ url_for('auth.login', portal='junkshop') }}">Junkshop</a>
+    </div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, text in messages %}<div class="{{ 'ok' if category == 'ok' else 'err' }}">{{ text }}</div>{% endfor %}
+    {% endwith %}
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="portal" value="{{ portal }}">
+      <div class="field"><label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" required autofocus></div>
+      <div class="field"><label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required></div>
+      <button type="submit">Sign in to {{ 'Junkshop' if portal == 'junkshop' else 'ICYDO' }} portal</button>
+    </form>
+    <p class="note">No account yet? <a href="{{ url_for('register', portal=portal) }}">Register as {{ 'a junk shop' if portal == 'junkshop' else 'ICYDO' }}</a>. CENRO will review and approve it.</p>
+    <p class="note" style="margin-top:8px">
+      {% if portal == 'junkshop' %}Demo: junkshop / junk123. Junkshops register, then CENRO verifies the permit.
+      {% else %}Demo: icydo / icydo123. ICYDO registers, then CENRO approves the account.{% endif %}
+    </p>
+  </div>
+</div>
+</body>
+</html>

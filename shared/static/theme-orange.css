@@ -1,0 +1,17 @@
+:root{
+  --primary:#C2410C;
+  --primary-dark:#7C2D12;
+  --topbar:#F97316;
+  --topbar-text:#2A1000;
+  --topbar-link:#4A1D06;
+  --topbar-muted:#7C2D12;
+  --topbar-border:#C2410C;
+  --tint:#FFEDD5;
+  --bg:#FFF7ED;
+  --card:#FFFFFF;
+  --line:#FED7AA;
+  --text:#2A1A10;
+  --muted:#7A5238;
+  --accent:#F97316;
+  --danger:#8C1D18;
+}

@@ -1,0 +1,154 @@
+from datetime import datetime, timezone
+
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from .db import db
+
+# Four kinds of accounts. Each website only lets its own roles in.
+CENRO, YOUTH, JUNKSHOP, RESIDENT = "cenro", "youth", "junkshop", "resident"
+ROLE_LABELS = {
+    CENRO: "CENRO admin",
+    YOUTH: "Youth Dep. / Partner",
+    JUNKSHOP: "Junk shop",
+    RESIDENT: "Resident",
+}
+
+WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+STATUS_LABELS = {"on_schedule": "On schedule", "delayed": "Delayed", "cancelled": "Cancelled"}
+EVENT_STATUS_LABELS = {"pending": "Waiting for CENRO", "approved": "Approved", "rejected": "Not approved"}
+
+
+def utcnow():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+class Barangay(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(80), unique=True, nullable=False)
+
+
+class User(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(160), unique=True, nullable=False, index=True)
+    username = db.Column(db.String(60), unique=True, index=True)
+    phone = db.Column(db.String(30))
+    password_hash = db.Column(db.String(255), nullable=False)
+    role = db.Column(db.String(20), nullable=False)
+    org_name = db.Column(db.String(120))          # partner organization or shop name
+    barangay_id = db.Column(db.Integer, db.ForeignKey("barangay.id"))
+    address = db.Column(db.String(255))
+    permit_no = db.Column(db.String(80))
+    permit_expiry = db.Column(db.Date)
+    approval = db.Column(db.String(10), nullable=False, default="approved")  # approved / pending / rejected
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+    barangay = db.relationship("Barangay")
+
+    def set_password(self, raw):
+        self.password_hash = generate_password_hash(raw)
+
+    def check_password(self, raw):
+        return check_password_hash(self.password_hash, raw)
+
+    @property
+    def role_label(self):
+        return ROLE_LABELS.get(self.role, self.role)
+
+    def permit_state(self, today):
+        """'missing', 'expired' or 'valid'. CENRO checks this before approving a junk shop."""
+        if not self.permit_no or not self.permit_expiry:
+            return "missing"
+        return "expired" if self.permit_expiry < today else "valid"
+
+
+class Schedule(db.Model):
+    """One pickup day for one barangay. A barangay can have several rows."""
+    __table_args__ = (db.UniqueConstraint("barangay_id", "weekday", name="uq_schedule_day"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    barangay_id = db.Column(db.Integer, db.ForeignKey("barangay.id"), nullable=False)
+    weekday = db.Column(db.Integer, nullable=False)              # Monday = 0
+    time_note = db.Column(db.String(120))
+    status = db.Column(db.String(20), nullable=False, default="on_schedule")
+    status_note = db.Column(db.String(255))                      # shown to residents when delayed or cancelled
+    memo_ref = db.Column(db.String(80)) 
+    collects = db.Column(db.String(300))                         # CENRO memo reference
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
+    updated_by = db.Column(db.Integer, db.ForeignKey("user.id"))
+
+    barangay = db.relationship("Barangay")
+
+    @property
+    def weekday_name(self):
+        return WEEKDAYS[self.weekday]
+
+    @property
+    def status_label(self):
+        return STATUS_LABELS.get(self.status, self.status)
+
+
+class Preference(db.Model):
+    """Reminder settings for one user (shown on the Resident Schedule page)."""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), unique=True, nullable=False)
+    remind_day_before = db.Column(db.Boolean, nullable=False, default=True)
+    notify_delays = db.Column(db.Boolean, nullable=False, default=True)
+    notify_events = db.Column(db.Boolean, nullable=False, default=True)
+
+
+class Event(db.Model):
+    """A clean-up event proposed by a Youth Dep. / partner and approved by CENRO."""
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(120), nullable=False)
+    description = db.Column(db.Text)
+    place = db.Column(db.String(160), nullable=False)
+    barangay_id = db.Column(db.Integer, db.ForeignKey("barangay.id"))   # None = whole city
+    event_date = db.Column(db.Date, nullable=False)
+    time_note = db.Column(db.String(80))
+    status = db.Column(db.String(10), nullable=False, default="pending")
+    review_note = db.Column(db.String(255))
+    proposer_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    reviewed_by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+    barangay = db.relationship("Barangay")
+    proposer = db.relationship("User", foreign_keys=[proposer_id])
+
+    @property
+    def status_label(self):
+        return EVENT_STATUS_LABELS.get(self.status, self.status)
+
+class EventInterest(db.Model):
+    """A resident who marked 'I'm interested' on an approved event."""
+    __table_args__ = (db.UniqueConstraint("event_id", "user_id", name="uq_event_interest"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.Integer, db.ForeignKey("event.id"), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+    event = db.relationship("Event")
+    user = db.relationship("User")
+
+MATERIALS = ["PET bottles", "Metal", "Cans", "Paper/Cardboard", "Other"]
+
+
+class PictureNotice(db.Model):
+    """A photo notice from CENRO about a place or collected items useful to junk shops."""
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(120), nullable=False)
+    note = db.Column(db.Text)
+    place = db.Column(db.String(160), nullable=False)
+    barangay_id = db.Column(db.Integer, db.ForeignKey("barangay.id"))   # None = whole city
+    materials = db.Column(db.String(255), nullable=False, default="")   # comma separated
+    filename = db.Column(db.String(80), nullable=False)
+    created_by = db.Column(db.Integer, db.ForeignKey("user.id"))
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
+
+    barangay = db.relationship("Barangay")
+
+    @property
+    def materials_list(self):
+        return [m for m in (self.materials or "").split(",") if m]

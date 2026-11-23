@@ -1,0 +1,23 @@
+{% extends "app_base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div>
+  <h1>Welcome, {{ g.user.org_name or g.user.name }}</h1>
+  <p class="sub">Junk shop view. You can read notices from CENRO here.</p>
+</div>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+    <h2>Latest notices</h2>
+    <a class="btn small line" href="{{ url_for('notices') }}">See all</a>
+  </div>
+  {% for n in latest %}
+    <div class="list-row">
+      <span><b>{{ n.title }}</b><br><span class="muted">{{ n.place }}{% if n.materials_list %} · {{ n.materials_list|join(', ') }}{% endif %}</span></span>
+      <span class="badge">{{ n.created_at.strftime('%b %d') }}</span>
+    </div>
+  {% else %}
+    <p class="muted" style="margin-bottom:0">No notices yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

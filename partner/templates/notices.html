@@ -1,0 +1,25 @@
+{% extends "app_base.html" %}
+{% block title %}Notices{% endblock %}
+{% block content %}
+<div>
+  <h1>Notices from CENRO</h1>
+  <p class="sub">Places and collected items that may be useful to your shop. View only.</p>
+</div>
+
+{% if rows %}
+<div class="cards">
+  {% for n in rows %}
+  <div class="card ev">
+    <img class="photo" src="{{ url_for('static', filename='uploads/' ~ n.filename) }}" alt="{{ n.title }}">
+    <span class="badge">{{ n.created_at.strftime('%b %d, %Y') }}</span>
+    <h2>{{ n.title }}</h2>
+    <div class="meta">{{ n.place }} · {{ n.barangay.name if n.barangay else 'Whole city' }}</div>
+    {% if n.materials_list %}<div class="chips">{% for m in n.materials_list %}<span class="badge">{{ m }}</span>{% endfor %}</div>{% endif %}
+    {% if n.note %}<p style="margin:0;white-space:pre-wrap">{{ n.note }}</p>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><p class="muted" style="margin:0">No notices yet. CENRO will post here when there is something for junk shops.</p></div>
+{% endif %}
+{% endblock %}

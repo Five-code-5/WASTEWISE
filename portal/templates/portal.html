@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waste Wise</title>
+<style>
+  :root { --ink:#14201a; --muted:#7a857d; --green:#2E7D32; --yellow:#F2B01E; --orange:#EF7D22; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:#fff; }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 56px 24px 40px; }
+  .head { text-align:center; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+  h1 { margin: 10px 0 8px; font-size: 34px; letter-spacing: -.01em; }
+  .sub { margin: 0 auto; max-width: 520px; color: var(--muted); line-height: 1.5; }
+
+  .steps { display:grid; grid-template-columns: repeat(3, 1fr); gap: 36px; margin-top: 64px; }
+  .step { text-align:center; display:flex; flex-direction:column; align-items:center; }
+  .tile { position:relative; width: 190px; height: 190px; display:grid; place-items:center; border-radius: 6px; }
+  .tile svg { width: 96px; height: 96px; }
+  .num { position:absolute; top:-30px; left:50%; transform:translateX(-50%); width:64px; height:64px; border-radius:50%;
+         display:grid; place-items:center; color:#fff; font-weight:700; font-size:22px; box-shadow: 0 4px 10px rgba(0,0,0,.15); }
+  .step h2 { margin: 26px 0 6px; font-size: 19px; }
+  .step p { margin: 0 0 22px; color: var(--muted); font-size: 14px; line-height: 1.5; max-width: 260px; }
+  .pill { display:inline-block; text-decoration:none; background:#000; color:#fff; font-weight:600; font-size:13px;
+          letter-spacing:.04em; padding: 13px 38px; border-radius: 999px; transition: transform .12s, background .12s; }
+  .pill:hover { transform: translateY(-2px); background: var(--green); }
+
+  .c1 .tile { background:#E6F2E7; } .c1 .num { background: var(--green); }
+  .c2 .tile { background:#E6F2E7; } .c2 .num { background: var(--green); }
+  .c3 .tile { background:#FDF1DA; } .c3 .num { background: var(--yellow); }
+
+  .foot { text-align:center; margin-top: 64px; color: var(--muted); font-size: 13px; }
+  @media (max-width: 760px) { .steps { grid-template-columns: 1fr; gap: 64px; } h1 { font-size: 28px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="eyebrow">CENRO Iligan City</div>
+    <h1>Welcome to Waste Wise</h1>
+    <p class="sub">Garbage collection schedules, clean-up events and recycling notices in one place. Choose where you want to go.</p>
+  </div>
+
+  <div class="steps">
+    <div class="step c1">
+      <div class="tile">
+        <span class="num">01</span>
+        <svg viewBox="0 0 64 64" fill="none" stroke="#2E7D32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 30 32 10l24 20"/><path d="M14 27v26h36V27"/><path d="M26 53V38h12v15"/>
+        </svg>
+      </div>
+      <h2>Residents</h2>
+      <p>See your pickup schedule, delay alerts and clean-up events.</p>
+      <a class="pill" href="{{ links.resident }}">OPEN</a>
+    </div>
+
+    <div class="step c2">
+      <div class="tile">
+        <span class="num">02</span>
+        <svg viewBox="0 0 64 64" fill="none" stroke="#2E7D32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="10" y="12" width="44" height="42" rx="5"/><path d="M10 25h44"/><path d="M22 7v10M42 7v10"/>
+          <path d="m23 40 6 6 12-13"/>
+        </svg>
+      </div>
+      <h2>CENRO</h2>
+      <p>Post schedules, approve accounts and events, and upload picture notices.</p>
+      <a class="pill" href="{{ links.cenro }}">STAFF LOGIN</a>
+    </div>
+
+    <div class="step c3">
+      <div class="tile">
+        <span class="num">03</span>
+        <svg viewBox="0 0 64 64" fill="none" stroke="#C98A0B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 28a10 10 0 1 1 20 0"/><path d="M12 54c0-10 9-16 20-16s20 6 20 16"/>
+          <circle cx="32" cy="22" r="8"/>
+        </svg>
+      </div>
+      <h2>Youth Dep. and Junk shop</h2>
+      <p>Propose clean-up events, or view recycling notices from CENRO.</p>
+      <a class="pill" href="{{ links.partner }}">PARTNER LOGIN</a>
+    </div>
+  </div>
+
+  <div class="foot">Waste Wise · CENRO Iligan City</div>
+</div>
+</body>
+</html>

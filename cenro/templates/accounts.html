@@ -1,0 +1,94 @@
+{% extends "app_base.html" %}
+{% block title %}Accounts{% endblock %}
+{% block content %}
+<div>
+  <h1>Account management</h1>
+  <p class="sub">Approve registrations from Youth Dep. / partners and junk shops, or create accounts yourself. Residents register on their own ({{ resident_count }} so far).</p>
+</div>
+
+{% if pending %}
+<div class="card flush">
+  <div class="card-head"><h2>Waiting for approval ({{ pending|length }})</h2></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Who</th><th>Role</th><th>Barangay and address</th><th>Business permit</th><th></th></tr></thead>
+    <tbody>
+    {% for u in pending %}
+      <tr>
+        <td><b>{{ u.org_name }}</b><br><span class="muted">{{ u.name }} · {{ u.username }} · {{ u.email }}{% if u.phone %} · {{ u.phone }}{% endif %}</span></td>
+        <td>{{ u.role_label }}{% if u.approval == 'rejected' %}<br><span class="badge bad">Rejected</span>{% endif %}</td>
+        <td>{{ u.barangay.name if u.barangay else '-' }}{% if u.address %}<br><span class="muted">{{ u.address }}</span>{% endif %}</td>
+        <td>
+          {% if u.role == 'junkshop' %}
+            {% set state = u.permit_state(today) %}
+            {{ u.permit_no or '-' }}{% if u.permit_expiry %}<br><span class="muted">expires {{ u.permit_expiry.strftime('%b %d, %Y') }}</span>{% endif %}<br>
+            <span class="badge {{ '' if state == 'valid' else 'bad' }}">{{ state|capitalize }}</span>
+          {% else %}-{% endif %}
+        </td>
+        <td>
+          <form method="post" action="{{ url_for('review_account', user_id=u.id) }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <div class="row">
+              <button class="btn small" name="action" value="approve" type="submit">Approve</button>
+              {% if u.approval == 'pending' %}<button class="btn small danger" name="action" value="reject" type="submit">Reject</button>{% endif %}
+            </div>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+</div>
+{% endif %}
+
+<div class="row">
+  <a class="btn pill {{ '' if show == 'all' else 'line' }}" href="{{ url_for('accounts') }}">All</a>
+  {% for key, label in creatable %}
+    <a class="btn pill {{ '' if show == key else 'line' }}" href="{{ url_for('accounts', role=key) }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div class="grid2">
+  <div class="card flush wide">
+    <div class="card-head"><h2>Accounts</h2></div>
+    {% if rows %}
+    <div class="scroll"><table>
+      <thead><tr><th>Organization / shop</th><th>Role</th><th>Barangay</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for u in rows %}
+        <tr>
+          <td><b>{{ u.org_name }}</b><br><span class="muted">{{ u.name }} · {{ u.username or '-' }} · {{ u.email }}</span></td>
+          <td>{{ u.role_label }}</td>
+          <td>{{ u.barangay.name if u.barangay else '-' }}</td>
+          <td>{% if u.is_active %}<span class="badge">Active</span>{% else %}<span class="badge wait">Disabled</span>{% endif %}</td>
+          <td>
+            <form method="post" action="{{ url_for('toggle_account', user_id=u.id) }}">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <button class="btn small line" type="submit">{{ 'Disable' if u.is_active else 'Enable' }}</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody></table></div>
+    {% else %}<div class="empty">No approved accounts yet.</div>{% endif %}
+  </div>
+
+  <div class="card narrow">
+    <h2 style="margin-bottom:16px">New account</h2>
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="field"><label for="role">Role</label>
+        <select id="role" name="role" required>
+          {% for key, label in creatable %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="org_name">Organization or shop name</label><input id="org_name" name="org_name" required></div>
+      <div class="field"><label for="name">Contact person</label><input id="name" name="name" required></div>
+      <div class="field"><label for="username">Username (for sign in)</label><input id="username" name="username" required minlength="3" maxlength="30" pattern="[a-z0-9._-]+" title="Lowercase letters, numbers, dots, dashes or underscores"></div>
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required></div>
+      <div class="field"><label for="phone">Phone (optional)</label><input id="phone" name="phone"></div>
+      <div class="field"><label for="barangay_id">Barangay (required for junk shops)</label>
+        <select id="barangay_id" name="barangay_id"><option value="">None</option>{% for b in barangays %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="password">Temporary password (8+ characters)</label><input id="password" name="password" type="password" minlength="8" required></div>
+      <button class="btn block" type="submit">Create account</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

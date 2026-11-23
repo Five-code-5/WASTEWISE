@@ -1,0 +1,48 @@
+{% extends "app_base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div>
+  <h1>Your profile</h1>
+  <p class="sub">{{ g.user.role_label }}{% if g.user.org_name %} · {{ g.user.org_name }}{% endif %}</p>
+</div>
+
+<div class="grid2">
+  <div class="card wide">
+    <h2 style="margin-bottom:16px">Account</h2>
+    <dl class="detail" style="margin-top:0">
+      {% if g.user.username %}<dt>Username</dt><dd>{{ g.user.username }}</dd>{% endif %}
+      <dt>Email</dt><dd>{{ g.user.email }}</dd>
+      {% if g.user.barangay %}<dt>Barangay</dt><dd>{{ g.user.barangay.name }}</dd>{% endif %}
+      {% if g.user.address %}<dt>Address</dt><dd>{{ g.user.address }}</dd>{% endif %}
+      {% if g.user.role == 'junkshop' %}
+        {% set state = g.user.permit_state(today) %}
+        <dt>Business permit</dt>
+        <dd>{{ g.user.permit_no or '-' }}{% if g.user.permit_expiry %} · expires {{ g.user.permit_expiry.strftime('%b %d, %Y') }}{% endif %}
+          <span class="badge {{ '' if state == 'valid' else 'bad' }}" style="margin-left:6px">{{ state|capitalize }}</span></dd>
+      {% endif %}
+    </dl>
+    <p class="muted" style="font-size:13px">Username, email and business details are managed by CENRO. Contact CENRO to change them.</p>
+
+    <h2 style="margin:22px 0 16px">Contact details</h2>
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="profile">
+      <div class="field"><label for="name">Contact person</label><input id="name" name="name" required value="{{ g.user.name }}"></div>
+      <div class="field"><label for="phone">Phone (optional)</label><input id="phone" name="phone" value="{{ g.user.phone or '' }}"></div>
+      <button class="btn" type="submit">Save</button>
+    </form>
+  </div>
+
+  <div class="card narrow">
+    <h2 style="margin-bottom:16px">Change password</h2>
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="password">
+      <div class="field"><label for="current">Current password</label><input id="current" name="current" type="password" required></div>
+      <div class="field"><label for="new">New password (8+ characters)</label><input id="new" name="new" type="password" minlength="8" required></div>
+      <div class="field"><label for="confirm">Confirm new password</label><input id="confirm" name="confirm" type="password" minlength="8" required></div>
+      <button class="btn block" type="submit">Change password</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

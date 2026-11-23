@@ -1,0 +1,38 @@
+{% extends "app_base.html" %}
+{% block title %}My events{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
+  <div>
+    <h1>My events</h1>
+    <p class="sub">Everything you've proposed and what CENRO decided.</p>
+  </div>
+  <a class="btn" href="{{ url_for('create_event') }}">Create event</a>
+</div>
+
+<div class="card flush">
+  {% if rows %}
+  <div class="scroll"><table>
+    <thead><tr><th>Event</th><th>Date</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for e in rows %}
+      <tr>
+        <td><b>{{ e.title }}</b><br><span class="muted">{{ e.place }}{% if e.barangay %} · {{ e.barangay.name }}{% endif %}</span></td>
+        <td>{{ e.event_date.strftime('%b %d, %Y') }}{% if e.time_note %}<br><span class="muted">{{ e.time_note }}</span>{% endif %}</td>
+        <td>
+          <span class="badge {{ '' if e.status == 'approved' else ('bad' if e.status == 'rejected' else 'wait') }}">{{ e.status_label }}</span>
+          {% if e.review_note %}<br><span class="muted">{{ e.review_note }}</span>{% endif %}
+        </td>
+        <td>
+          {% if e.status == 'pending' %}
+          <form method="post" action="{{ url_for('delete_event', event_id=e.id) }}" onsubmit="return confirm('Withdraw this event?')">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn small danger" type="submit">Withdraw</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}<div class="empty">You haven't proposed any events yet.</div>{% endif %}
+</div>
+{% endblock %}

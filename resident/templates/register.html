@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create account · {{ brand }}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='theme-' ~ theme ~ '.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='common.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <span class="brand"><span class="logo">W</span><span><b>{{ brand }}</b><small>{{ portal_label }}</small></span></span>
+  </div>
+</header>
+<div class="login-wrap">
+  <div class="card login-card">
+    <div class="login-brand">
+      <span class="logo">W</span>
+      <span><b>Create your account</b><span class="muted" style="font-size:13px">See your barangay's collection schedule</span></span>
+    </div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, text in messages %}<div class="flash {{ category }}" style="margin-bottom:14px">{{ text }}</div>{% endfor %}
+    {% endwith %}
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="field"><label for="name">Full name</label>
+        <input id="name" name="name" required autofocus value="{{ form.get('name', '') }}"></div>
+      <div class="field"><label for="email">Email</label>
+        <input id="email" name="email" type="email" required value="{{ form.get('email', '') }}"></div>
+      <div class="field"><label for="phone">Phone (optional)</label>
+        <input id="phone" name="phone" value="{{ form.get('phone', '') }}"></div>
+      <div class="field"><label for="barangay_id">Your barangay</label>
+        <select id="barangay_id" name="barangay_id" required>
+          <option value="">Choose...</option>
+          {% for b in barangays %}<option value="{{ b.id }}" {{ 'selected' if form.get('barangay_id') == b.id|string }}>{{ b.name }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="password">Password (8+ characters)</label>
+        <input id="password" name="password" type="password" minlength="8" required></div>
+      <div class="field"><label for="confirm">Confirm password</label>
+        <input id="confirm" name="confirm" type="password" minlength="8" required></div>
+      <button class="btn block" type="submit">Create account</button>
+    </form>
+    <p class="login-foot" style="font-size:14px">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+  </div>
+</div>
+</body>
+</html>

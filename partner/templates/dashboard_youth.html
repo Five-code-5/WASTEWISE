@@ -1,0 +1,29 @@
+{% extends "app_base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div>
+  <h1>Welcome, {{ g.user.org_name or g.user.name }}</h1>
+  <p class="sub">Propose clean-up events. CENRO reviews every proposal before residents see it.</p>
+</div>
+
+<div class="stats">
+  <div class="stat"><b>{{ stats.total }}</b><span>Events proposed</span></div>
+  <div class="stat"><b>{{ stats.pending }}</b><span>Waiting for CENRO</span></div>
+  <div class="stat"><b>{{ stats.approved }}</b><span>Approved</span></div>
+</div>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+    <h2>Upcoming approved events</h2>
+    <a class="btn small" href="{{ url_for('create_event') }}">Create event</a>
+  </div>
+  {% for e in upcoming %}
+    <div class="list-row">
+      <span><b>{{ e.title }}</b><br><span class="muted">{{ e.place }}</span></span>
+      <span class="badge">{{ e.event_date.strftime('%b %d, %Y') }}</span>
+    </div>
+  {% else %}
+    <p class="muted" style="margin-bottom:0">No approved upcoming events yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

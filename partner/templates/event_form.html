@@ -1,0 +1,32 @@
+{% extends "app_base.html" %}
+{% block title %}Create event{% endblock %}
+{% block content %}
+<div>
+  <h1>Create a clean-up event</h1>
+  <p class="sub">CENRO approves it first. After that, residents can see it and mark interest.</p>
+</div>
+
+<div class="card" style="max-width:720px">
+  <form method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="field"><label for="title">Event title</label>
+      <input id="title" name="title" required maxlength="120" value="{{ form.get('title', '') }}"></div>
+    <div class="field"><label for="description">What will happen?</label>
+      <textarea id="description" name="description" maxlength="2000">{{ form.get('description', '') }}</textarea></div>
+    <div class="field"><label for="place">Meeting place</label>
+      <input id="place" name="place" required maxlength="160" value="{{ form.get('place', '') }}"></div>
+    <div class="field"><label for="barangay_id">Barangay (leave on "Whole city" if it is not for one barangay)</label>
+      <select id="barangay_id" name="barangay_id">
+        <option value="">Whole city</option>
+        {% for b in barangays %}<option value="{{ b.id }}" {{ 'selected' if form.get('barangay_id') == b.id|string }}>{{ b.name }}</option>{% endfor %}
+      </select></div>
+    <div class="row">
+      <div class="field" style="flex:1 1 200px"><label for="event_date">Date</label>
+        <input id="event_date" name="event_date" type="date" required min="{{ today.isoformat() }}" value="{{ form.get('event_date', '') }}"></div>
+      <div class="field" style="flex:1 1 200px"><label for="time_note">Time (optional)</label>
+        <input id="time_note" name="time_note" maxlength="80" placeholder="e.g. 7:00 AM" value="{{ form.get('time_note', '') }}"></div>
+    </div>
+    <button class="btn" type="submit">Send to CENRO for approval</button>
+  </form>
+</div>
+{% endblock %}

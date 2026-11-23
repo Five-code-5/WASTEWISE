@@ -1,0 +1,21 @@
+{% extends "app_base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div>
+  <h1>Welcome, {{ g.user.name }}</h1>
+  <p class="sub">A quick look at Waste Wise across Iligan City.</p>
+</div>
+
+<div class="stats">
+  <div class="stat"><b>{{ stats.residents }}</b><span>Residents registered</span></div>
+  <div class="stat"><b>{{ stats.junkshops }}</b><span>Junk shop accounts</span></div>
+  <div class="stat"><b>{{ stats.partners }}</b><span>Youth Dep. / partner accounts</span></div>
+  <div class="stat"><b>{{ stats.barangays }}</b><span>Barangays</span></div>
+  <div class="stat"><b>{{ stats.events_waiting }}</b><span>Events waiting for approval</span></div>
+</div>
+
+<div class="card">
+  <h2>What's next</h2>
+  <p class="muted" style="margin-bottom:0">Schedule, event approvals, picture notices and account management get added to the top menu as we build them.</p>
+</div>
+{% endblock %}

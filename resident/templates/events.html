@@ -1,0 +1,34 @@
+{% extends "app_base.html" %}
+{% block title %}Clean-up events{% endblock %}
+{% block content %}
+<div>
+  <h1>Clean-up events</h1>
+  <p class="sub">Join a clean-up drive. Tap "I'm interested" and the organizer will see your name and barangay.</p>
+</div>
+
+<div class="row">
+  <a class="btn pill {{ '' if scope == 'all' else 'line' }}" href="{{ url_for('events') }}">All events</a>
+  <a class="btn pill {{ '' if scope == 'mine' else 'line' }}" href="{{ url_for('events', scope='mine') }}">My barangay</a>
+</div>
+
+{% if rows %}
+<div class="cards">
+  {% for e in rows %}
+  <div class="card ev">
+    <span class="badge">{{ e.event_date.strftime('%a, %b %d') }}{% if e.time_note %} · {{ e.time_note }}{% endif %}</span>
+    <h2>{{ e.title }}</h2>
+    <div class="meta">{{ e.place }} · {{ e.barangay.name if e.barangay else 'Whole city' }}<br>By {{ e.proposer.org_name or e.proposer.name }}</div>
+    {% if e.description %}<p style="margin:0;white-space:pre-wrap">{{ e.description }}</p>{% endif %}
+    <div class="count">{{ counts.get(e.id, 0) }} interested</div>
+    <form method="post" action="{{ url_for('toggle_interest', event_id=e.id) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="scope" value="{{ scope }}">
+      <button class="btn block {{ 'line' if e.id in mine }}" type="submit">{{ "You're interested ✓ (tap to undo)" if e.id in mine else "I'm interested" }}</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><p class="muted" style="margin:0">No upcoming events yet. Check back soon.</p></div>
+{% endif %}
+{% endblock %}

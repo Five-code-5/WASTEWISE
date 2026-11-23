@@ -1,0 +1,57 @@
+{% extends "app_base.html" %}
+{% block title %}Event approvals{% endblock %}
+{% block content %}
+<div>
+  <h1>Event approvals</h1>
+  <p class="sub">Review clean-up events proposed by Youth Dep. and partner organizations. Approved events become visible to residents.</p>
+</div>
+
+<div class="row">
+  {% for s, label in (('pending','Waiting'),('approved','Approved'),('rejected','Rejected')) %}
+    <a class="btn pill {{ '' if status == s else 'line' }}" href="{{ url_for('event_approvals', status=s) }}">{{ label }} ({{ counts[s] }})</a>
+  {% endfor %}
+</div>
+
+<div class="grid2">
+  <div class="card flush wide">
+    <div class="card-head"><h2>Events</h2></div>
+    {% for e in rows %}
+      <a class="pick {{ 'sel' if selected and selected.id == e.id }}" href="{{ url_for('event_approvals', status=status, id=e.id) }}">
+        <b>{{ e.title }}</b><br>
+        <span class="muted">{{ e.proposer.org_name or e.proposer.name }} · {{ e.event_date.strftime('%b %d, %Y') }}</span>
+      </a>
+    {% else %}
+      <div class="empty">Nothing here.</div>
+    {% endfor %}
+  </div>
+
+  <div class="card narrow">
+    {% if selected %}
+      <h2>{{ selected.title }}</h2>
+      <p style="margin:8px 0 0"><span class="badge {{ '' if selected.status == 'approved' else ('bad' if selected.status == 'rejected' else 'wait') }}">{{ selected.status_label }}</span></p>
+      <dl class="detail">
+        <dt>Proposed by</dt><dd>{{ selected.proposer.org_name or selected.proposer.name }}</dd>
+        <dt>When</dt><dd>{{ selected.event_date.strftime('%A, %B %d, %Y') }}{% if selected.time_note %} · {{ selected.time_note }}{% endif %}</dd>
+        <dt>Where</dt><dd>{{ selected.place }}{% if selected.barangay %} · {{ selected.barangay.name }}{% else %} · Whole city{% endif %}</dd>
+        {% if selected.description %}<dt>About</dt><dd style="white-space:pre-wrap">{{ selected.description }}</dd>{% endif %}
+        {% if selected.review_note %}<dt>CENRO note</dt><dd>{{ selected.review_note }}</dd>{% endif %}
+      </dl>
+
+      {% if selected.status == 'pending' %}
+      <form method="post" action="{{ url_for('review_event', event_id=selected.id) }}" style="margin-top:18px">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <div class="field"><label for="note">Note to the organizer (required if you reject)</label>
+          <input id="note" name="note" maxlength="255"></div>
+        <div class="row">
+          <button class="btn" style="flex:1 1 120px" name="action" value="approve" type="submit">Approve</button>
+          <button class="btn danger" style="flex:1 1 120px" name="action" value="reject" type="submit">Reject</button>
+        </div>
+      </form>
+      {% endif %}
+    {% else %}
+      <h2>Select an event</h2>
+      <p class="muted" style="margin-bottom:0">Pick an event from the list to review it.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

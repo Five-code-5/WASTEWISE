@@ -1,0 +1,32 @@
+{% extends "app_base.html" %}
+{% block title %}Participants{% endblock %}
+{% block content %}
+<div>
+  <h1>Participants</h1>
+  <p class="sub">Residents who marked "I'm interested" on your approved events. Only name and barangay are shown.</p>
+</div>
+
+{% for e in events %}
+<div class="card flush">
+  <div class="card-head">
+    <div><h2>{{ e.title }}</h2><span class="muted">{{ e.event_date.strftime('%b %d, %Y') }} · {{ e.place }}</span></div>
+    <span class="badge">{{ by_event[e.id]|length }} interested</span>
+  </div>
+  {% if by_event[e.id] %}
+  <div class="scroll"><table>
+    <thead><tr><th>Name</th><th>Barangay</th><th>Marked on</th></tr></thead>
+    <tbody>
+    {% for i in by_event[e.id] %}
+      <tr>
+        <td><b>{{ i.user.name }}</b></td>
+        <td>{{ i.user.barangay.name if i.user.barangay else '-' }}</td>
+        <td class="muted">{{ i.created_at.strftime('%b %d') }}</td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}<div class="empty">Nobody yet.</div>{% endif %}
+</div>
+{% else %}
+<div class="card"><p class="muted" style="margin:0">You don't have any approved events yet. Once CENRO approves one, residents can mark interest.</p></div>
+{% endfor %}
+{% endblock %}

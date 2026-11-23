@@ -1,0 +1,71 @@
+{% extends "app_base.html" %}
+{% block title %}Schedule{% endblock %}
+{% block content %}
+<div>
+  <h1>Collection schedule</h1>
+  <p class="sub">A saved schedule reaches every resident of that barangay. Always copy it from the official CENRO memo.</p>
+</div>
+
+<div class="grid2">
+  <div class="card flush wide">
+    <div class="card-head"><h2>Barangay schedules</h2></div>
+    {% if rows %}
+    <div class="scroll"><table>
+      <thead><tr><th>Barangay</th><th>Pickup day</th><th>Status</th><th>Memo</th><th>Updated</th><th></th></tr></thead>
+      <tbody>
+      {% for s in rows %}
+        <tr>
+          <td><b>{{ s.barangay.name }}</b></td>
+          <td>Every {{ s.weekday_name }}{% if s.time_note %}<br><span class="muted">{{ s.time_note }}</span>{% endif %}
+            {% if s.collects %}<br><span class="muted">Collects: {{ s.collects }}</span>{% endif %}</td>
+          <td>
+            <span class="badge {{ '' if s.status == 'on_schedule' else 'wait' }}">{{ s.status_label }}</span>
+            {% if s.status_note %}<br><span class="muted">{{ s.status_note }}</span>{% endif %}
+          </td>
+          <td>{{ s.memo_ref or '-' }}</td>
+          <td class="muted">{{ s.updated_at.strftime('%b %d') }}</td>
+          <td>
+            <div class="row">
+              <a class="btn small line" href="{{ url_for('schedule', edit=s.id) }}">Edit</a>
+              <form method="post" action="{{ url_for('delete_schedule', schedule_id=s.id) }}" onsubmit="return confirm('Remove this schedule?')">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <button class="btn small line" type="submit">Remove</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody></table></div>
+    {% else %}<div class="empty">No schedules yet. Post the first one on the right.</div>{% endif %}
+  </div>
+
+  <div class="card narrow">
+    <h2 style="margin-bottom:16px">{{ 'Edit schedule' if editing else 'Post a schedule' }}</h2>
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="field"><label for="barangay_id">Barangay</label>
+        <select id="barangay_id" name="barangay_id" required>
+          {% for b in barangays %}<option value="{{ b.id }}" {{ 'selected' if editing and editing.barangay_id == b.id }}>{{ b.name }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="weekday">Pickup day</label>
+        <select id="weekday" name="weekday" required>
+          {% for d in weekdays %}<option value="{{ loop.index0 }}" {{ 'selected' if editing and editing.weekday == loop.index0 }}>{{ d }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="time_note">Time note (optional)</label>
+        <input id="time_note" name="time_note" maxlength="120" placeholder="e.g. Morning" value="{{ editing.time_note if editing and editing.time_note else '' }}"></div>
+      <div class="field"><label for="collects">What will be collected (optional)</label>
+        <input id="collects" name="collects" maxlength="300" placeholder="e.g. Biodegradable waste (food scraps, leaves)" value="{{ editing.collects if editing and editing.collects else '' }}"></div>
+      <div class="field"><label for="status">Status</label>
+        <select id="status" name="status" required>
+          {% for key, label in statuses.items() %}<option value="{{ key }}" {{ 'selected' if editing and editing.status == key }}>{{ label }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="status_note">Reason shown to residents (for delays and cancellations)</label>
+        <input id="status_note" name="status_note" maxlength="255" placeholder="e.g. Truck repair" value="{{ editing.status_note if editing and editing.status_note else '' }}"></div>
+      <div class="field"><label for="memo_ref">CENRO memo reference (optional)</label>
+        <input id="memo_ref" name="memo_ref" maxlength="80" value="{{ editing.memo_ref if editing and editing.memo_ref else '' }}"></div>
+      <button class="btn block" type="submit">Save schedule</button>
+      {% if editing %}<p style="text-align:center;margin:12px 0 0"><a href="{{ url_for('schedule') }}">Cancel editing</a></p>{% endif %}
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Register · WasteWise ICYDO and Junkshop System</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#EEF3F1;color:#0F2E2A;font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5}
+  .bar{background:#14302B;color:#fff;padding:0 28px;min-height:64px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .bar .name{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px}
+  .bar .name span{font-size:26px}
+  .bar .tag{color:#CFE3DB;font-size:15px;font-weight:600}
+  .wrap{display:flex;justify-content:center;padding:40px 16px}
+  .card{width:100%;max-width:560px;background:#fff;border:1px solid #DCE5E0;border-radius:22px;padding:28px}
+  h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.5px}
+  .hint{color:#5D6F69;margin:6px 0 18px}
+  .portals{display:flex;gap:12px;margin-bottom:22px}
+  .portal{flex:1;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid #DCE5E0;background:#fff;color:#0F2E2A;text-decoration:none;font-weight:600}
+  .portal.on{background:#2456B6;border-color:#2456B6;color:#fff}
+  label{display:block;font-weight:700;margin:0 0 8px}
+  .field{margin-bottom:16px}
+  .two{display:flex;gap:12px;flex-wrap:wrap}
+  .two .field{flex:1 1 200px}
+  input,select{width:100%;height:50px;border:1px solid #D6E0DB;background:#ECF1EE;border-radius:12px;padding:0 14px;font:inherit;color:#0F2E2A}
+  input:focus,select:focus{outline:2px solid #2456B6;background:#fff}
+  button{height:46px;padding:0 22px;border:0;border-radius:12px;background:#2456B6;color:#fff;font:inherit;font-weight:800;cursor:pointer;margin-top:6px}
+  .note{color:#5D6F69;font-size:14px;margin:18px 0 0}
+  .err{background:#FBE4E2;color:#8C1D18;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-weight:600}
+</style>
+</head>
+<body>
+<header class="bar">
+  <span class="name"><span>♻</span>WasteWise</span>
+  <span class="tag">ICYDO and Junkshop System</span>
+</header>
+<div class="wrap">
+  <div class="card">
+    <h1>Register</h1>
+    <p class="hint">Pick your portal, then fill in your details. CENRO reviews every registration.</p>
+    <div class="portals">
+      <a class="portal {{ 'on' if portal == 'icydo' }}" href="{{ url_for('register', portal='icydo') }}">ICYDO</a>
+      <a class="portal {{ 'on' if portal == 'junkshop' }}" href="{{ url_for('register', portal='junkshop') }}">Junkshop</a>
+    </div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, text in messages %}<div class="err">{{ text }}</div>{% endfor %}
+    {% endwith %}
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="field"><label for="org_name">{{ 'Shop name' if portal == 'junkshop' else 'Organization name' }}</label>
+        <input id="org_name" name="org_name" required maxlength="120" value="{{ form.get('org_name', '') }}"></div>
+      <div class="field"><label for="name">Contact person</label>
+        <input id="name" name="name" required value="{{ form.get('name', '') }}"></div>
+      <div class="two">
+        <div class="field"><label for="username">Username</label>
+          <input id="username" name="username" required minlength="3" maxlength="30" pattern="[a-z0-9._-]+" title="Lowercase letters, numbers, dots, dashes or underscores" value="{{ form.get('username', '') }}"></div>
+        <div class="field"><label for="phone">Phone (optional)</label>
+          <input id="phone" name="phone" value="{{ form.get('phone', '') }}"></div>
+      </div>
+      <div class="field"><label for="email">Email</label>
+        <input id="email" name="email" type="email" required value="{{ form.get('email', '') }}"></div>
+
+      {% if portal == 'junkshop' %}
+      <div class="field"><label for="barangay_id">Barangay of the shop</label>
+        <select id="barangay_id" name="barangay_id" required>
+          <option value="">Choose...</option>
+          {% for b in barangays %}<option value="{{ b.id }}" {{ 'selected' if form.get('barangay_id') == b.id|string }}>{{ b.name }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="address">Street address</label>
+        <input id="address" name="address" maxlength="255" value="{{ form.get('address', '') }}"></div>
+      <div class="two">
+        <div class="field"><label for="permit_no">Business permit number</label>
+          <input id="permit_no" name="permit_no" required maxlength="80" value="{{ form.get('permit_no', '') }}"></div>
+        <div class="field"><label for="permit_expiry">Permit expiry date</label>
+          <input id="permit_expiry" name="permit_expiry" type="date" required value="{{ form.get('permit_expiry', '') }}"></div>
+      </div>
+      {% endif %}
+
+      <div class="two">
+        <div class="field"><label for="password">Password (8+ characters)</label>
+          <input id="password" name="password" type="password" minlength="8" required></div>
+        <div class="field"><label for="confirm">Confirm password</label>
+          <input id="confirm" name="confirm" type="password" minlength="8" required></div>
+      </div>
+      <button type="submit">Send registration to CENRO</button>
+    </form>
+    <p class="note">Already approved? <a href="{{ url_for('auth.login', portal=portal) }}">Sign in</a></p>
+  </div>
+</div>
+</body>
+</html>
