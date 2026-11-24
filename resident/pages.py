@@ -3,8 +3,9 @@ import calendar
 from flask import flash, g, redirect, render_template, request, url_for
 
 from shared.db import db
-from shared.models import RESIDENT, Barangay, Schedule
-from shared.services import get_prefs, month_grid, today_local, upcoming_pickups
+from shared.models import (JUNKSHOP, MATERIALS, RESIDENT, Barangay, Schedule, ShopListing,
+                           ShopMaterial, User)
+from shared.services import get_prefs, month_grid, now_local, today_local, upcoming_pickups
 from shared.web import login_required
 
 
@@ -21,6 +22,14 @@ def parse_month(value, today):
 def shift(year, month, delta):
     index = year * 12 + (month - 1) + delta
     return index // 12, index % 12 + 1
+
+
+def junkshops_for(user):
+    """Approved, active, not hidden junk shops, the user's own barangay first."""
+    return (User.query.outerjoin(Barangay).outerjoin(ShopListing)
+            .filter(User.role == JUNKSHOP, User.approval == "approved", User.is_active.is_(True),
+                    ShopListing.listed.isnot(False))
+            .order_by((User.barangay_id == user.barangay_id).desc(), User.org_name))
 
 
 def register_pages(app):
@@ -54,6 +63,25 @@ def register_pages(app):
         db.session.commit()
         flash("Reminder settings saved.", "ok")
         return redirect(url_for("schedule"))
+
+    @app.get("/junkshops")
+    @login_required(roles=(RESIDENT,))
+    def junkshops():
+        q = (request.args.get("q") or "").strip()[:80]
+        m = request.args.get("m") if request.args.get("m") in MATERIALS else None
+        shops = junkshops_for(g.user)
+        if q:
+            like = f"%{q}%"
+            shops = shops.filter(User.org_name.ilike(like) | User.address.ilike(like) | Barangay.name.ilike(like)
+                                 | User.shop_materials.any(ShopMaterial.material.ilike(like)))
+        if m:
+            shops = shops.filter(User.shop_materials.any(material=m))
+        shops = shops.all()
+        wanted = request.args.get("shop", type=int)
+        sel = next((s for s in shops if s.id == wanted), shops[0] if shops else None)
+        where = ", ".join(filter(None, [sel.address, sel.barangay and sel.barangay.name, "Iligan City"])) if sel else ""
+        return render_template("junkshops.html", shops=shops, sel=sel, q=q, m=m, where=where,
+                               materials=MATERIALS, now=now_local())
 
     @app.route("/profile", methods=["GET", "POST"])
     @login_required(roles=(RESIDENT,))

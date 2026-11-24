@@ -6,17 +6,24 @@
   <p class="sub">Residents who marked "I'm interested" on your approved events. Only name and barangay are shown.</p>
 </div>
 
-{% for e in events %}
+{% if sel %}
+<form class="row" method="get" style="max-width:560px">
+  <select name="event" aria-label="Event" style="flex:1 1 260px;width:auto">
+    {% for e in events %}<option value="{{ e.id }}" {{ 'selected' if e.id == sel.id }}>{{ e.title }} · {{ e.event_date.strftime('%b %d, %Y') }}</option>{% endfor %}
+  </select>
+  <button class="btn line" type="submit">Show</button>
+</form>
+
 <div class="card flush">
   <div class="card-head">
-    <div><h2>{{ e.title }}</h2><span class="muted">{{ e.event_date.strftime('%b %d, %Y') }} · {{ e.place }}</span></div>
-    <span class="badge">{{ by_event[e.id]|length }} interested</span>
+    <div><h2>Interested residents</h2><span class="muted">{{ sel.title }} · {{ sel.place }}</span></div>
+    <span class="badge">{{ people|length }} total</span>
   </div>
-  {% if by_event[e.id] %}
+  {% if people %}
   <div class="scroll"><table>
-    <thead><tr><th>Name</th><th>Barangay</th><th>Marked on</th></tr></thead>
+    <thead><tr><th>Name</th><th>Barangay</th><th>Marked interested</th></tr></thead>
     <tbody>
-    {% for i in by_event[e.id] %}
+    {% for i in people %}
       <tr>
         <td><b>{{ i.user.name }}</b></td>
         <td>{{ i.user.barangay.name if i.user.barangay else '-' }}</td>
@@ -28,5 +35,5 @@
 </div>
 {% else %}
 <div class="card"><p class="muted" style="margin:0">You don't have any approved events yet. Once CENRO approves one, residents can mark interest.</p></div>
-{% endfor %}
+{% endif %}
 {% endblock %}

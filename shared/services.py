@@ -12,6 +12,10 @@ def today_local():
     return datetime.now(PH_TZ).date()
 
 
+def now_local():
+    return datetime.now(PH_TZ).time()
+
+
 def next_pickup(schedules, today=None):
     """Soonest pickup among a barangay's schedule rows, or None."""
     today = today or today_local()

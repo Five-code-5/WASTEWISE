@@ -1,0 +1,54 @@
+{% extends "app_base.html" %}
+{% block title %}My listing{% endblock %}
+{% block content %}
+{% set f = request.form %}
+<div>
+  <h1>My listing</h1>
+  <p class="sub">This is what residents see when they search for junk shops.</p>
+</div>
+
+<div class="grid2">
+  <div class="card wide">
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="field"><label for="org_name">Shop name</label>
+        <input id="org_name" name="org_name" required maxlength="120" value="{{ f.get('org_name', g.user.org_name or '') }}"></div>
+      <div class="row">
+        <div class="field" style="flex:1 1 200px"><label for="name">Owner / contact person</label>
+          <input id="name" name="name" required maxlength="120" value="{{ f.get('name', g.user.name) }}"></div>
+        <div class="field" style="flex:1 1 200px"><label for="phone">Contact number</label>
+          <input id="phone" name="phone" maxlength="30" placeholder="09XX XXX XXXX" value="{{ f.get('phone', g.user.phone or '') }}"></div>
+      </div>
+      <div class="field"><label for="address">Address / location</label>
+        <input id="address" name="address" maxlength="255" placeholder="Street, purok or landmark" value="{{ f.get('address', g.user.address or '') }}">
+        <span class="muted" style="font-size:13px">Barangay {{ g.user.barangay.name if g.user.barangay else '-' }} (set by CENRO)</span></div>
+      <div class="row">
+        <div class="field" style="flex:1 1 200px"><label for="opens_at">Opens at</label>
+          <input id="opens_at" name="opens_at" type="time" value="{{ f.get('opens_at', lst.opens_at.strftime('%H:%M') if lst.opens_at else '') }}"></div>
+        <div class="field" style="flex:1 1 200px"><label for="closes_at">Closes at</label>
+          <input id="closes_at" name="closes_at" type="time" value="{{ f.get('closes_at', lst.closes_at.strftime('%H:%M') if lst.closes_at else '') }}"></div>
+      </div>
+      <label class="toggle" style="margin:0">Show my shop to residents
+        <input type="checkbox" name="listed" {{ 'checked' if (f.get('listed') == 'on' if f else lst.listed) }}></label>
+      <button class="btn" style="margin-top:12px" type="submit">Save changes</button>
+    </form>
+  </div>
+
+  <div class="card narrow">
+    <h2 style="margin-bottom:12px">Preview: what residents see</h2>
+    <div style="border:1px solid var(--line);border-radius:14px;padding:14px">
+      <div style="display:flex;justify-content:space-between;gap:12px">
+        <b>{{ g.user.org_name }}</b>
+        {% set open = lst.is_open(now) %}
+        {% if not lst.listed %}<span class="badge bad">Hidden</span>
+        {% elif open is not none %}<span class="badge {{ '' if open else 'wait' }}">{{ 'Open' if open else 'Closed' }}</span>{% endif %}
+      </div>
+      <span class="muted" style="font-size:14px">{{ lst.hours_text(now) or 'No hours set' }}</span><br>
+      <span style="font-size:14px">Accepts: {{ g.user.shop_materials|map(attribute='material')|join(', ') or 'nothing listed yet' }}</span>
+    </div>
+    <h2 style="margin:18px 0 12px">Location on map</h2>
+    <iframe class="map" title="Map of your shop" loading="lazy" src="https://maps.google.com/maps?q={{ where|urlencode }}&output=embed"></iframe>
+    <p class="muted" style="font-size:13px;margin:12px 0 0">Keep your hours accurate. Residents plan their trips from your listing.</p>
+  </div>
+</div>
+{% endblock %}

@@ -108,3 +108,6 @@ a.pick.sel{background:var(--tint)}
 .checks label{display:flex;align-items:center;gap:8px;font-weight:600;margin:0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg)}
 .checks input{width:auto;min-height:0}
 input[type=file]{padding:10px 12px;height:auto}
+.day{width:46px;height:46px;flex:none;border-radius:12px;background:var(--tint);color:var(--primary-dark);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:1.1}
+.day small{font-size:10px;font-weight:700}
+.map{display:block;width:100%;aspect-ratio:4/3;border:0;border-radius:14px;background:var(--bg)}

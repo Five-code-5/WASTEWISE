@@ -1,20 +1,20 @@
 from flask import Flask, g, render_template
 
 from shared.db import init_db
-from shared.models import RESIDENT, Event, Schedule
+from shared.models import RESIDENT, Event, EventInterest, Schedule
 from shared.services import get_prefs, next_pickup, today_local
 from shared.web import STATIC_DIR, login_required, register_web
 
 from .events import register_events
-from .pages import register_pages
+from .pages import junkshops_for, register_pages
 from .signup import register_signup
 
 # (label, page name). A page only shows in the menu once it exists.
 NAV = [
-    ("Dashboard", "dashboard"),
+    ("Home", "dashboard"),
     ("Schedule", "schedule"),
-    ("Clean-up events", "events"),
-    ("Junk shops", "junkshops"),
+    ("Events", "events"),
+    ("Junk Shops", "junkshops"),
     ("Profile", "profile"),
 ]
 
@@ -36,7 +36,9 @@ def create_app():
         upcoming_events = (Event.query.filter(Event.status == "approved",
                                               Event.event_date >= today_local())
                            .order_by(Event.event_date, Event.id).limit(3).all())
+        mine = {i.event_id for i in EventInterest.query.filter_by(user_id=g.user.id).all()}
         return render_template("dashboard.html", rows=rows, nxt=next_pickup(rows),
-                               prefs=get_prefs(g.user), upcoming_events=upcoming_events)
+                               prefs=get_prefs(g.user), upcoming_events=upcoming_events,
+                               mine=mine, shops=junkshops_for(g.user).limit(3).all())
 
     return app

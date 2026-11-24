@@ -1,23 +1,68 @@
 {% extends "app_base.html" %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}Home{% endblock %}
 {% block content %}
-<div>
-  <h1>Welcome, {{ g.user.org_name or g.user.name }}</h1>
-  <p class="sub">Junk shop view. You can read notices from CENRO here.</p>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+  <div>
+    <h1>Welcome, {{ g.user.org_name or g.user.name }}</h1>
+    <p class="sub">Keep your listing up to date so residents can find you.</p>
+  </div>
+  <a class="btn" href="{{ url_for('materials') }}">Edit materials</a>
 </div>
 
-<div class="card">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
-    <h2>Latest notices</h2>
-    <a class="btn small line" href="{{ url_for('notices') }}">See all</a>
-  </div>
-  {% for n in latest %}
-    <div class="list-row">
-      <span><b>{{ n.title }}</b><br><span class="muted">{{ n.place }}{% if n.materials_list %} · {{ n.materials_list|join(', ') }}{% endif %}</span></span>
-      <span class="badge">{{ n.created_at.strftime('%b %d') }}</span>
+{% if permit != 'valid' %}
+<div class="flash error" role="status">Your business permit is {{ permit }}. Please contact CENRO to update it.</div>
+{% elif g.user.permit_expiry and (g.user.permit_expiry - today).days <= 30 %}
+<div class="flash error" role="status">Your business permit expires on {{ g.user.permit_expiry.strftime('%B %d, %Y') }}. Renew it and send the new permit to CENRO.</div>
+{% endif %}
+
+{% set open = lst.is_open(now) %}
+<div class="stats">
+  <div class="stat"><span>Verification</span><b>Verified</b><span>Approved by CENRO · permit {{ permit }}</span></div>
+  <div class="stat"><span>Shop status</span>
+    <b>{{ 'Hidden' if not lst.listed else ('No hours' if open is none else ('Open' if open else 'Closed')) }}</b>
+    <span>{{ 'Not shown to residents' if not lst.listed else 'Shown to residents' }}</span></div>
+  <div class="stat"><span>Materials accepted</span><b>{{ g.user.shop_materials|length }}</b><span>On your listing</span></div>
+</div>
+
+<div class="grid2">
+  <div class="card wide">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px">
+      <h2>Your listing: what residents see</h2>
+      <a class="btn small line" href="{{ url_for('listing') }}">Edit listing</a>
     </div>
-  {% else %}
-    <p class="muted" style="margin-bottom:0">No notices yet.</p>
-  {% endfor %}
+    <div style="display:flex;justify-content:space-between;gap:12px">
+      <b style="font-size:18px">{{ g.user.org_name }}</b>
+      {% if lst.listed and open is not none %}<span class="badge {{ '' if open else 'wait' }}">{{ 'Open' if open else 'Closed' }}</span>{% endif %}
+    </div>
+    <span class="muted">{{ g.user.address or 'No address yet' }}{% if g.user.barangay %} · {{ g.user.barangay.name }}{% endif %}</span><br>
+    <span class="muted">{{ lst.hours_text(now) or 'Add your opening hours so residents know when to come.' }}</span>
+    <div class="chips">
+      {% for m in g.user.shop_materials %}<span class="badge">{{ m.material }}</span>{% else %}<span class="muted" style="font-size:14px">No materials yet. <a href="{{ url_for('materials') }}">Add them</a>.</span>{% endfor %}
+    </div>
+  </div>
+
+  <div class="card narrow">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px">
+      <h2>Latest notices</h2>
+      <a href="{{ url_for('notices') }}" style="font-size:13px">See all</a>
+    </div>
+    {% for n in latest %}
+      <div class="list-row">
+        <span><b>{{ n.title }}</b><br><span class="muted">{{ n.place }}{% if n.materials_list %} · {{ n.materials_list|join(', ') }}{% endif %}</span></span>
+        <span class="badge">{{ n.created_at.strftime('%b %d') }}</span>
+      </div>
+    {% else %}
+      <p class="muted" style="margin-bottom:0">No notices yet.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div>
+  <h2 style="font-size:18px;margin-bottom:12px">How it works</h2>
+  <div class="stats">
+    <div class="stat"><h2>1 · Sign up with shop info</h2><span>Register with your shop details and business permit.</span></div>
+    <div class="stat"><h2>2 · CENRO verifies your permit</h2><span>CENRO checks the permit before your shop goes live.</span></div>
+    <div class="stat"><h2>3 · Residents find your shop</h2><span>Residents see your hours and materials on the Junk Shops page.</span></div>
+  </div>
 </div>
 {% endblock %}

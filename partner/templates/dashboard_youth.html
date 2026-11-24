@@ -1,29 +1,44 @@
 {% extends "app_base.html" %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}Home{% endblock %}
 {% block content %}
-<div>
-  <h1>Welcome, {{ g.user.org_name or g.user.name }}</h1>
-  <p class="sub">Propose clean-up events. CENRO reviews every proposal before residents see it.</p>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+  <div>
+    <h1>Welcome, {{ g.user.org_name or g.user.name }}</h1>
+    <p class="sub">Manage your clean-up events and see who is interested.</p>
+  </div>
+  <a class="btn" href="{{ url_for('create_event') }}">+ Create event</a>
 </div>
 
 <div class="stats">
-  <div class="stat"><b>{{ stats.total }}</b><span>Events proposed</span></div>
-  <div class="stat"><b>{{ stats.pending }}</b><span>Waiting for CENRO</span></div>
-  <div class="stat"><b>{{ stats.approved }}</b><span>Approved</span></div>
+  <div class="stat"><span>Upcoming events</span><b>{{ stats.upcoming }}</b><span>Approved and scheduled</span></div>
+  <div class="stat"><span>Pending approval</span><b>{{ stats.pending }}</b><span>Waiting for CENRO</span></div>
+  <div class="stat"><span>Interested residents</span><b>{{ stats.interested }}</b><span>Across all events</span></div>
 </div>
 
 <div class="card">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
-    <h2>Upcoming approved events</h2>
-    <a class="btn small" href="{{ url_for('create_event') }}">Create event</a>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px">
+    <h2>Upcoming events</h2>
+    <a href="{{ url_for('my_events') }}" style="font-size:13px">See all</a>
   </div>
   {% for e in upcoming %}
-    <div class="list-row">
-      <span><b>{{ e.title }}</b><br><span class="muted">{{ e.place }}</span></span>
-      <span class="badge">{{ e.event_date.strftime('%b %d, %Y') }}</span>
+    <div class="list-row" style="justify-content:flex-start">
+      <span class="day">{{ e.event_date.strftime('%d') }}<small>{{ e.event_date.strftime('%b') }}</small></span>
+      <span style="flex:1"><b>{{ e.title }}</b><br><span class="muted">{{ e.place }} · {{ e.barangay.name if e.barangay else 'Whole city' }}</span></span>
+      <span class="muted" style="font-size:13px">{{ counts.get(e.id, 0) }} interested</span>
+      <span class="badge {{ '' if e.status == 'approved' else 'wait' }}">{{ e.status_label }}</span>
     </div>
   {% else %}
-    <p class="muted" style="margin-bottom:0">No approved upcoming events yet.</p>
+    <p class="muted" style="margin-bottom:0">No upcoming events. <a href="{{ url_for('create_event') }}">Create one</a>.</p>
   {% endfor %}
+</div>
+
+<div>
+  <h2 style="font-size:18px;margin-bottom:12px">How it works</h2>
+  <div class="stats">
+    <div class="stat"><h2>1 · Create an event</h2><span>Set the title, date, venue and barangay.</span></div>
+    <div class="stat"><h2>2 · CENRO reviews it</h2><span>CENRO approves it, or tells you why not.</span></div>
+    <div class="stat"><h2>3 · Residents get an invitation</h2><span>Approved events show up for residents to join.</span></div>
+  </div>
+  <p class="muted" style="font-size:13px;margin:12px 0 0">Events are invitations. Residents join only if they would like to.</p>
 </div>
 {% endblock %}

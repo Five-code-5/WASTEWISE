@@ -1,11 +1,21 @@
 from datetime import datetime
 
 from flask import flash, g, redirect, render_template, request, url_for
+from sqlalchemy import func
 
 from shared.db import db
-from shared.models import YOUTH, Barangay, Event
+from shared.models import YOUTH, Barangay, Event, EventInterest
 from shared.services import today_local
 from shared.web import login_required
+
+FILTERS = {"all": "All", "pending": "Pending approval", "approved": "Approved",
+           "rejected": "Rejected", "past": "Past"}
+
+
+def interest_counts():
+    """{event_id: number of residents interested}"""
+    return dict(db.session.query(EventInterest.event_id, func.count(EventInterest.id))
+                .group_by(EventInterest.event_id).all())
 
 
 def register_events(app):
@@ -52,9 +62,17 @@ def register_events(app):
     @app.get("/events")
     @login_required(roles=(YOUTH,))
     def my_events():
-        rows = (Event.query.filter_by(proposer_id=g.user.id)
-                .order_by(Event.created_at.desc()).all())
-        return render_template("my_events.html", rows=rows)
+        show = request.args.get("show", "all")
+        if show not in FILTERS:
+            show = "all"
+        rows = Event.query.filter_by(proposer_id=g.user.id)
+        if show == "past":
+            rows = rows.filter(Event.event_date < today_local())
+        elif show != "all":
+            rows = rows.filter_by(status=show)
+        rows = rows.order_by(Event.created_at.desc()).all()
+        return render_template("my_events.html", rows=rows, show=show, filters=FILTERS,
+                               counts=interest_counts())
 
     @app.post("/events/<int:event_id>/delete")
     @login_required(roles=(YOUTH,))

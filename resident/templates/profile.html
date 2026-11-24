@@ -2,8 +2,8 @@
 {% block title %}Profile{% endblock %}
 {% block content %}
 <div>
-  <h1>Your profile</h1>
-  <p class="sub">{{ g.user.email }}</p>
+  <h1>Profile</h1>
+  <p class="sub">{{ g.user.email }} · Manage your account. Reminder and event invitation settings are on the <a href="{{ url_for('schedule') }}">Schedule</a> page.</p>
 </div>
 
 <div class="grid2">

@@ -1,21 +1,57 @@
 {% extends "app_base.html" %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}Home{% endblock %}
 {% block content %}
-<div>
-  <h1>Welcome, {{ g.user.name }}</h1>
-  <p class="sub">A quick look at Waste Wise across Iligan City.</p>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+  <div>
+    <h1>Welcome, {{ g.user.name }}</h1>
+    <p class="sub">Post collection schedules and review requests from partners.</p>
+  </div>
+  <a class="btn" href="{{ url_for('schedule') }}">+ Post schedule</a>
 </div>
 
 <div class="stats">
-  <div class="stat"><b>{{ stats.residents }}</b><span>Residents registered</span></div>
-  <div class="stat"><b>{{ stats.junkshops }}</b><span>Junk shop accounts</span></div>
-  <div class="stat"><b>{{ stats.partners }}</b><span>Youth Dep. / partner accounts</span></div>
-  <div class="stat"><b>{{ stats.barangays }}</b><span>Barangays</span></div>
-  <div class="stat"><b>{{ stats.events_waiting }}</b><span>Events waiting for approval</span></div>
+  <div class="stat"><span>Active schedules</span><b>{{ stats.schedules }}</b><span>Across all barangays</span></div>
+  <div class="stat"><span>Events to review</span><b>{{ stats.events_waiting }}</b><span>Waiting for approval</span></div>
+  <div class="stat"><span>Junk shops to verify</span><b>{{ stats.shops_waiting }}</b><span>Permits submitted</span></div>
+  <div class="stat"><span>Partner accounts</span><b>{{ stats.partners }}</b><span>Youth Dep. and junk shops</span></div>
 </div>
 
-<div class="card">
-  <h2>What's next</h2>
-  <p class="muted" style="margin-bottom:0">Schedule, event approvals, picture notices and account management get added to the top menu as we build them.</p>
+<div class="grid2">
+  <div class="card wide">
+    <h2 style="margin-bottom:6px">Needs your attention</h2>
+    {% for e in events %}
+      <div class="list-row">
+        <span><b>{{ e.title }}</b><br><span class="muted">From {{ e.proposer.org_name or e.proposer.name }} · {{ e.event_date.strftime('%b %d') }} · Event</span></span>
+        <a class="btn small line" href="{{ url_for('event_approvals', status='pending', id=e.id) }}">Review</a>
+      </div>
+    {% endfor %}
+    {% for u in accounts %}
+      <div class="list-row">
+        <span><b>{{ u.org_name or u.name }}</b><br><span class="muted">{{ u.role_label }} · Submitted {{ u.created_at.strftime('%b %d') }}</span></span>
+        <a class="btn small line" href="{{ url_for('accounts') }}">Review</a>
+      </div>
+    {% endfor %}
+    {% if not events and not accounts %}<p class="muted" style="margin-bottom:0">All caught up. Nothing is waiting for you.</p>{% endif %}
+  </div>
+
+  <div class="card narrow">
+    <h2 style="margin-bottom:6px">Upcoming collections</h2>
+    {% for when, s in upcoming %}
+      <div class="list-row" style="justify-content:flex-start">
+        <span class="day">{{ when.strftime('%d') }}<small>{{ when.strftime('%b') }}</small></span>
+        <span style="flex:1"><b>{{ s.barangay.name }}</b><br><span class="muted">{{ s.weekday_name }}{% if s.time_note %} · {{ s.time_note }}{% endif %}</span></span>
+        {% if s.status != 'on_schedule' %}<span class="badge wait">{{ s.status_label }}</span>{% endif %}
+      </div>
+    {% else %}<p class="muted" style="margin-bottom:0">No schedules posted yet.</p>{% endfor %}
+  </div>
+</div>
+
+<div>
+  <h2 style="font-size:18px;margin-bottom:12px">How it works</h2>
+  <div class="stats">
+    <div class="stat"><h2>1 · Post schedules</h2><span>Copy each barangay's pickup days from the official CENRO memo.</span></div>
+    <div class="stat"><h2>2 · Review requests</h2><span>Approve clean-up events and verify junk shop permits.</span></div>
+    <div class="stat"><h2>3 · Residents stay informed</h2><span>Residents see their schedule, delays and approved events.</span></div>
+  </div>
 </div>
 {% endblock %}

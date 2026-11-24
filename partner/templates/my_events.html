@@ -4,26 +4,36 @@
 <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
   <div>
     <h1>My events</h1>
-    <p class="sub">Everything you've proposed and what CENRO decided.</p>
+    <p class="sub">Track the status of every event you posted.</p>
   </div>
-  <a class="btn" href="{{ url_for('create_event') }}">Create event</a>
+  <a class="btn" href="{{ url_for('create_event') }}">+ Create event</a>
+</div>
+
+<div class="row">
+  {% for key, label in filters.items() %}
+    <a class="btn pill {{ '' if show == key else 'line' }}" href="{{ url_for('my_events', show=key if key != 'all' else None) }}">{{ label }}</a>
+  {% endfor %}
 </div>
 
 <div class="card flush">
   {% if rows %}
   <div class="scroll"><table>
-    <thead><tr><th>Event</th><th>Date</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th>Event</th><th>Date</th><th>Barangay</th><th>Status</th><th>Interested</th><th></th></tr></thead>
     <tbody>
     {% for e in rows %}
       <tr>
-        <td><b>{{ e.title }}</b><br><span class="muted">{{ e.place }}{% if e.barangay %} · {{ e.barangay.name }}{% endif %}</span></td>
+        <td><b>{{ e.title }}</b><br><span class="muted">{{ e.place }} · Posted {{ e.created_at.strftime('%b %d') }}</span></td>
         <td>{{ e.event_date.strftime('%b %d, %Y') }}{% if e.time_note %}<br><span class="muted">{{ e.time_note }}</span>{% endif %}</td>
+        <td>{{ e.barangay.name if e.barangay else 'Whole city' }}</td>
         <td>
           <span class="badge {{ '' if e.status == 'approved' else ('bad' if e.status == 'rejected' else 'wait') }}">{{ e.status_label }}</span>
           {% if e.review_note %}<br><span class="muted">{{ e.review_note }}</span>{% endif %}
         </td>
+        <td><b>{{ counts.get(e.id, 0) }}</b></td>
         <td>
-          {% if e.status == 'pending' %}
+          {% if e.status == 'approved' %}
+            <a class="btn small line" href="{{ url_for('participants', event=e.id) }}">View</a>
+          {% elif e.status == 'pending' %}
           <form method="post" action="{{ url_for('delete_event', event_id=e.id) }}" onsubmit="return confirm('Withdraw this event?')">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
             <button class="btn small danger" type="submit">Withdraw</button>
@@ -33,6 +43,6 @@
       </tr>
     {% endfor %}
     </tbody></table></div>
-  {% else %}<div class="empty">You haven't proposed any events yet.</div>{% endif %}
+  {% else %}<div class="empty">{{ "You haven't proposed any events yet." if show == 'all' else 'No events here.' }}</div>{% endif %}
 </div>
 {% endblock %}

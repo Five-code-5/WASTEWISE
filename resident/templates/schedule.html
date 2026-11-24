@@ -3,7 +3,7 @@
 {% block content %}
 <div>
   <h1>Collection schedule</h1>
-  <p class="sub">Barangay {{ g.user.barangay.name }}</p>
+  <p class="sub">Collection days for Barangay {{ g.user.barangay.name }}.</p>
 </div>
 
 <div class="grid2">
@@ -31,8 +31,9 @@
     <div class="card">
       <h2 style="margin-bottom:6px">Upcoming pickups</h2>
       {% for u in upcoming %}
-        <div class="list-row">
-          <span><b>{{ u.weekday_name }}, {{ u.date.strftime('%b %d') }}</b>{% if u.time_note %}<br><span class="muted">{{ u.time_note }}</span>{% endif %}</span>
+        <div class="list-row" style="justify-content:flex-start">
+          <span class="day">{{ u.date.strftime('%d') }}<small>{{ u.date.strftime('%b') }}</small></span>
+          <span style="flex:1"><b>{{ u.weekday_name }}, {{ u.date.strftime('%b %d') }}</b>{% if u.time_note %}<br><span class="muted">{{ u.time_note }}</span>{% endif %}</span>
           <span class="badge {{ '' if u.status == 'on_schedule' else 'wait' }}">{{ u.status_label }}</span>
         </div>
       {% else %}<p class="muted" style="margin-bottom:0">Nothing to show yet.</p>{% endfor %}

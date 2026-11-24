@@ -152,3 +152,45 @@ class PictureNotice(db.Model):
     @property
     def materials_list(self):
         return [m for m in (self.materials or "").split(",") if m]
+
+def _clock(t):
+    return t.strftime("%I:%M %p").lstrip("0")
+
+
+class ShopListing(db.Model):
+    """What residents see about a junk shop besides its account details. One row per shop."""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), unique=True, nullable=False)
+    opens_at = db.Column(db.Time)
+    closes_at = db.Column(db.Time)
+    listed = db.Column(db.Boolean, nullable=False, default=True)   # the shop can hide itself
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
+
+    def is_open(self, now):
+        """True/False, or None when no hours are set."""
+        if not self.opens_at or not self.closes_at:
+            return None
+        if self.opens_at <= self.closes_at:
+            return self.opens_at <= now < self.closes_at
+        return now >= self.opens_at or now < self.closes_at   # open past midnight
+
+    def hours_text(self, now):
+        state = self.is_open(now)
+        if state is None:
+            return ""
+        return f"Open until {_clock(self.closes_at)}" if state else f"Closed · opens {_clock(self.opens_at)}"
+
+
+class ShopMaterial(db.Model):
+    """One material a junk shop accepts, with an optional price."""
+    __table_args__ = (db.UniqueConstraint("shop_id", "material", name="uq_shop_material"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    shop_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    material = db.Column(db.String(40), nullable=False)          # one of MATERIALS
+    price_per_kg = db.Column(db.Numeric(10, 2))
+    note = db.Column(db.String(120))
+
+
+User.listing = db.relationship(ShopListing, uselist=False)
+User.shop_materials = db.relationship(ShopMaterial, order_by=ShopMaterial.id)

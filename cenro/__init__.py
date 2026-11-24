@@ -1,7 +1,9 @@
+from datetime import timedelta
+
 from flask import Flask, render_template
 
-from shared.db import db, init_db
-from shared.models import CENRO, JUNKSHOP, RESIDENT, YOUTH, Barangay, Event, Schedule, User
+from shared.db import init_db
+from shared.models import CENRO, JUNKSHOP, YOUTH, Barangay, Event, Schedule, User
 from shared.profile import register_profile
 from shared.services import today_local
 from shared.web import STATIC_DIR, login_required, register_web
@@ -14,9 +16,9 @@ from .schedule import register_schedule
 
 # (label, page name). A page only shows in the menu once it exists.
 NAV = [
-    ("Dashboard", "dashboard"),
-    ("Schedule", "schedule"),
-    ("Event approvals", "event_approvals"),
+    ("Home", "dashboard"),
+    ("Schedules", "schedule"),
+    ("Event Approvals", "event_approvals"),
     ("Picture notices", "picture_notices"),
     ("Residents", "residents"),
     ("Accounts", "accounts"),
@@ -39,13 +41,21 @@ def create_app():
     @app.get("/")
     @login_required(roles=(CENRO,))
     def dashboard():
+        partners = User.role.in_((YOUTH, JUNKSHOP))
         stats = {
-            "residents": User.query.filter_by(role=RESIDENT).count(),
-            "junkshops": User.query.filter_by(role=JUNKSHOP, approval="approved").count(),
-            "partners": User.query.filter_by(role=YOUTH, approval="approved").count(),
-            "barangays": Barangay.query.count(),
+            "schedules": Schedule.query.filter(Schedule.status != "cancelled").count(),
             "events_waiting": Event.query.filter_by(status="pending").count(),
+            "shops_waiting": User.query.filter_by(role=JUNKSHOP, approval="pending").count(),
+            "partners": User.query.filter(partners, User.approval == "approved").count(),
         }
-        return render_template("dashboard.html", stats=stats)
+        events = Event.query.filter_by(status="pending").order_by(Event.event_date).limit(4).all()
+        accounts = (User.query.filter(partners, User.approval == "pending")
+                    .order_by(User.created_at).limit(4).all())
+        today = today_local()
+        upcoming = sorted(((today + timedelta(days=(s.weekday - today.weekday()) % 7), s)
+                           for s in Schedule.query.join(Barangay).all()),
+                          key=lambda x: (x[0], x[1].barangay.name))[:4]
+        return render_template("dashboard.html", stats=stats, events=events,
+                               accounts=accounts, upcoming=upcoming)
 
     return app
