@@ -1,49 +1,432 @@
+{#- Resident + Junkshop sign-up on ONE page. The tabs switch between the two forms without reloading. -#}
+{#- Where the two corner buttons go -#}
+{%- set PARTNER_LOGIN_URL = 'http://127.0.0.1:5002/login' -%}
+{%- set CENRO_LOGIN_URL   = 'http://127.0.0.1:5001/login' -%}
+{%- set mode = 'junkshop' if (form.get('account_type') == 'junkshop' or request.args.get('portal') == 'junkshop') else 'resident' -%}
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Create account · {{ brand }}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
-<link rel="stylesheet" href="{{ url_for('static', filename='theme-' ~ theme ~ '.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='common.css') }}">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create account · {{ brand }}</title>
+  <script>document.documentElement.classList.add('js');</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- login.css = shared look. register.css = the extra bits + the green/orange theme switch -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='register.css') }}">
 </head>
-<body>
-<header class="topbar">
-  <div class="topbar-in">
-    <span class="brand"><span class="logo">W</span><span><b>{{ brand }}</b><small>{{ portal_label }}</small></span></span>
-  </div>
-</header>
-<div class="login-wrap">
-  <div class="card login-card">
-    <div class="login-brand">
-      <span class="logo">W</span>
-      <span><b>Create your account</b><span class="muted" style="font-size:13px">See your barangay's collection schedule</span></span>
+<body class="page-register" data-mode="{{ mode }}">
+
+  <!-- Two background pictures stacked; the orange one fades in/out -->
+  <div class="bg bg-green"  aria-hidden="true"></div>
+  <div class="bg bg-orange" aria-hidden="true"></div>
+
+  <!-- ===== Top bar ===== -->
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('auth.login') }}">
+      <svg class="logo-mark" width="38" height="38" viewBox="48 14 38 38" fill="none" aria-hidden="true">
+<defs><linearGradient id="lm-grad" x1="48" y1="14" x2="48" y2="52" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--brand-1)"/><stop offset="1" style="stop-color:var(--brand-2)"/></linearGradient></defs>
+<path d="M75 14H59C52.9249 14 48 18.9249 48 25V41C48 47.0751 52.9249 52 59 52H75C81.0751 52 86 47.0751 86 41V25C86 18.9249 81.0751 14 75 14Z" fill="url(#lm-grad)"/>
+<path d="M68.6001 27.3999L73.1001 34.9999" stroke-width="3.2" stroke-linecap="round" stroke="white"/>
+<path d="M75.4998 39.1999L69.2998 37.1999L76.7998 32.8999L75.4998 39.1999Z" fill="white"/>
+<path d="M71.9001 38.7998H63.1001" stroke-width="3.2" stroke-linecap="round" stroke="white"/>
+<path d="M58.2998 38.7999L63.0998 34.3999V43.0999L58.2998 38.7999Z" fill="white"/>
+<path d="M60.3999 35.9002L64.8999 28.2002" stroke-width="3.2" stroke-linecap="round" stroke="white"/>
+<path d="M67.3001 24L68.6001 30.4L61.1001 26L67.3001 24Z" fill="white"/>
+</svg>
+      <span class="brand-text">
+        <strong>{{ brand }}</strong>
+        <small>Waste collection and recycling</small>
+      </span>
+    </a>
+
+    <a class="help-link" href="#">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <circle cx="9" cy="9" r="8.25"/>
+        <path d="M6.9 7.2a2.2 2.2 0 1 1 3.2 1.95c-.65.35-1.1.85-1.1 1.55"/>
+        <circle cx="9" cy="13" r=".6" fill="currentColor" stroke="none"/>
+      </svg>
+      Help Center
+    </a>
+  </header>
+
+  <!-- ===== Main area ===== -->
+  <main class="stage">
+
+    <a class="portal-card portal-left" href="{{ PARTNER_LOGIN_URL }}">
+      <img src="{{ url_for('static', filename='img/partners.svg') }}" alt="" width="64" height="64">
+      <span>Partners</span>
+    </a>
+
+    <section class="login-card" aria-labelledby="register-title">
+      <svg class="badge" width="80" height="80" viewBox="680 90 80 80" fill="none" aria-hidden="true">
+<defs><linearGradient id="bd-grad" x1="687" y1="97" x2="687" y2="163" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--brand-1)"/><stop offset="1" style="stop-color:var(--brand-2)"/></linearGradient></defs>
+<path d="M720 170C742.091 170 760 152.091 760 130C760 107.909 742.091 90 720 90C697.909 90 680 107.909 680 130C680 152.091 697.909 170 720 170Z" fill="white"/>
+<path d="M720 163C738.225 163 753 148.225 753 130C753 111.775 738.225 97 720 97C701.775 97 687 111.775 687 130C687 148.225 701.775 163 720 163Z" fill="url(#bd-grad)"/>
+<path d="M722.8 118.8L730.3 131.8" stroke-width="4.6" stroke-linecap="round" stroke="white"/>
+<path d="M733.7 137.7L724.9 134.9L735.6 128.7L733.7 137.7Z" fill="white"/>
+<path d="M728.3 138H713.3" stroke-width="4.6" stroke-linecap="round" stroke="white"/>
+<path d="M706.4 138L713.3 131.8V144.2L706.4 138Z" fill="white"/>
+<path d="M708.9 133.2L716.4 120.2" stroke-width="4.6" stroke-linecap="round" stroke="white"/>
+<path d="M719.8 114.3L721.8 123.3L711 117.1L719.8 114.3Z" fill="white"/>
+</svg>
+
+      <span class="pill" data-swap
+            data-resident="{{ portal_label }} sign up"
+            data-junkshop="Junk shop sign up">{{ (portal_label ~ ' sign up') if mode == 'resident' else 'Junk shop sign up' }}</span>
+      <h1 id="register-title">Create Account</h1>
+      <p class="subtitle" data-swap
+         data-resident="Join {{ brand }} to view your waste collection schedule."
+         data-junkshop="Register your shop and upload your permit for CENRO verification.">{% if mode == 'resident' %}Join {{ brand }} to view your waste collection schedule.{% else %}Register your shop and upload your permit for CENRO verification.{% endif %}</p>
+
+      <!-- Messages from the server (wrong input, email taken...) -->
+      <div class="alerts">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, text in messages %}
+            <div class="alert {{ category }}" role="alert">{{ text }}</div>
+          {% endfor %}
+        {% endwith %}
+      </div>
+
+      <!-- Resident / Junkshop switch -->
+      <div class="tabs" role="tablist" aria-label="Account type">
+        <button class="tab" type="button" role="tab" data-mode="resident" aria-controls="form-resident"
+                aria-selected="{{ 'true' if mode == 'resident' else 'false' }}"><span>Resident</span></button>
+        <button class="tab" type="button" role="tab" data-mode="junkshop" aria-controls="form-junkshop"
+                aria-selected="{{ 'true' if mode == 'junkshop' else 'false' }}"><span>Junkshop</span></button>
+      </div>
+
+      <div class="forms">
+
+        <!-- ================= RESIDENT FORM ================= -->
+        <form id="form-resident" class="form-resident" method="post">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="account_type" value="resident">
+
+          <label for="r-name">Full name</label>
+          <div class="field">
+            <svg class="icon icon-left" width="18" height="20" viewBox="558 399 18 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <circle cx="567" cy="405" r="4.5"/>
+              <path d="M559 417C559 410 575 410 575 417"/>
+            </svg>
+            <input id="r-name" name="name" type="text" placeholder="Juan Dela Cruz" autocomplete="name" value="{{ form.get('name', '') }}" required>
+          </div>
+
+          <label for="r-email">Email</label>
+          <div class="field">
+            <svg class="icon icon-left" width="24" height="18" viewBox="555 483 24 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+              <rect x="556" y="484" width="22" height="16" rx="3.5"/>
+              <path d="M556.5 485L567 494L577.5 485"/>
+            </svg>
+            <input id="r-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" value="{{ form.get('email', '') }}" required>
+          </div>
+
+          <label for="r-barangay">Your barangay</label>
+          <div class="field">
+            <svg class="icon icon-left" width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 20.5S3.5 15 3.5 9.5a6.5 6.5 0 0 1 13 0C16.5 15 10 20.5 10 20.5Z"/>
+              <circle cx="10" cy="9.5" r="2.4"/>
+            </svg>
+            <select id="r-barangay" name="barangay_id" required>
+              <option value="">Choose your barangay</option>
+              {% for b in barangays %}
+                <option value="{{ b.id }}" {{ 'selected' if form.get('barangay_id') == b.id|string }}>{{ b.name }}</option>
+              {% endfor %}
+            </select>
+            <svg class="icon icon-right" width="14" height="9" viewBox="0 0 14 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5 7 7l5.5-5.5"/></svg>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <label for="r-password">Password</label>
+              <div class="field">
+                <svg class="icon icon-left" width="20" height="25" viewBox="555 565 20 25" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="556" y="574" width="18" height="14" rx="3.5"/>
+                  <path d="M560 574V570.5a5 5 0 0 1 10 0V574"/>
+                </svg>
+                <input id="r-password" name="password" type="password" placeholder="Password" autocomplete="new-password" minlength="8" required>
+                <button class="toggle-pw" type="button" aria-label="Show password" aria-pressed="false"><svg width="24" height="18" viewBox="679 567 24 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M680 576C685 568 697 568 702 576C697 584 685 584 680 576Z"/><circle cx="691" cy="576" r="3"/><path class="eye-slash" d="M682 570L700 582" stroke-linecap="round"/></svg></button>
+              </div>
+            </div>
+            <div>
+              <label for="r-confirm">Confirm password</label>
+              <div class="field">
+                <svg class="icon icon-left" width="20" height="25" viewBox="555 565 20 25" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="556" y="574" width="18" height="14" rx="3.5"/>
+                  <path d="M560 574V570.5a5 5 0 0 1 10 0V574"/>
+                </svg>
+                <input id="r-confirm" name="confirm" type="password" placeholder="Confirm" autocomplete="new-password" minlength="8" required>
+                <button class="toggle-pw" type="button" aria-label="Show password" aria-pressed="false"><svg width="24" height="18" viewBox="679 567 24 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M680 576C685 568 697 568 702 576C697 584 685 584 680 576Z"/><circle cx="691" cy="576" r="3"/><path class="eye-slash" d="M682 570L700 582" stroke-linecap="round"/></svg></button>
+              </div>
+            </div>
+          </div>
+
+          <label class="check terms">
+            <input type="checkbox" name="terms" required>
+            <span class="box"></span>
+            <span>I agree to the <a class="link" href="#">Terms of Service</a> and <a class="link" href="#">Privacy Policy</a></span>
+          </label>
+
+          <button class="btn-primary" type="submit">Create account</button>
+        </form>
+
+        <!-- ================= JUNKSHOP FORM ================= -->
+        <form id="form-junkshop" class="form-junkshop" method="post" enctype="multipart/form-data">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="account_type" value="junkshop">
+
+          <label for="j-org">Shop name</label>
+          <div class="field">
+            <svg class="icon icon-left" width="22" height="20" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+              <path d="M3 8.5 4.8 2.5h12.4L19 8.5"/>
+              <path d="M3 8.5c0 1.4 1.2 2.4 2.6 2.4s2.6-1 2.6-2.4c0 1.4 1.2 2.4 2.8 2.4s2.8-1 2.8-2.4c0 1.4 1.2 2.4 2.6 2.4S19 9.9 19 8.5"/>
+              <path d="M4.5 11v7h13v-7"/>
+              <path d="M9 18v-4h4v4"/>
+            </svg>
+            <input id="j-org" name="org_name" type="text" placeholder="e.g. Juan’s Junk Shop" autocomplete="organization" value="{{ form.get('org_name', '') }}" required>
+          </div>
+
+          <label for="j-email">Email</label>
+          <div class="field">
+            <svg class="icon icon-left" width="24" height="18" viewBox="555 483 24 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+              <rect x="556" y="484" width="22" height="16" rx="3.5"/>
+              <path d="M556.5 485L567 494L577.5 485"/>
+            </svg>
+            <input id="j-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" value="{{ form.get('email', '') }}" required>
+          </div>
+
+          <!-- Not in the Figma design, but the sign-up code needs it -->
+          <label for="j-barangay">Shop barangay</label>
+          <div class="field">
+            <svg class="icon icon-left" width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 20.5S3.5 15 3.5 9.5a6.5 6.5 0 0 1 13 0C16.5 15 10 20.5 10 20.5Z"/>
+              <circle cx="10" cy="9.5" r="2.4"/>
+            </svg>
+            <select id="j-barangay" name="barangay_id" required>
+              <option value="">Choose your barangay</option>
+              {% for b in barangays %}
+                <option value="{{ b.id }}" {{ 'selected' if form.get('barangay_id') == b.id|string }}>{{ b.name }}</option>
+              {% endfor %}
+            </select>
+            <svg class="icon icon-right" width="14" height="9" viewBox="0 0 14 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5 7 7l5.5-5.5"/></svg>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <label for="j-password">Password</label>
+              <div class="field">
+                <svg class="icon icon-left" width="20" height="25" viewBox="555 565 20 25" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="556" y="574" width="18" height="14" rx="3.5"/>
+                  <path d="M560 574V570.5a5 5 0 0 1 10 0V574"/>
+                </svg>
+                <input id="j-password" name="password" type="password" placeholder="Password" autocomplete="new-password" minlength="8" required>
+                <button class="toggle-pw" type="button" aria-label="Show password" aria-pressed="false"><svg width="24" height="18" viewBox="679 567 24 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M680 576C685 568 697 568 702 576C697 584 685 584 680 576Z"/><circle cx="691" cy="576" r="3"/><path class="eye-slash" d="M682 570L700 582" stroke-linecap="round"/></svg></button>
+              </div>
+            </div>
+            <div>
+              <label for="j-confirm">Confirm password</label>
+              <div class="field">
+                <svg class="icon icon-left" width="20" height="25" viewBox="555 565 20 25" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="556" y="574" width="18" height="14" rx="3.5"/>
+                  <path d="M560 574V570.5a5 5 0 0 1 10 0V574"/>
+                </svg>
+                <input id="j-confirm" name="confirm" type="password" placeholder="Confirm" autocomplete="new-password" minlength="8" required>
+                <button class="toggle-pw" type="button" aria-label="Show password" aria-pressed="false"><svg width="24" height="18" viewBox="679 567 24 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M680 576C685 568 697 568 702 576C697 584 685 584 680 576Z"/><circle cx="691" cy="576" r="3"/><path class="eye-slash" d="M682 570L700 582" stroke-linecap="round"/></svg></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="label-row">
+            <label for="j-permit">Shop permit</label>
+            <span class="hint">Required · reviewed by CENRO</span>
+          </div>
+          <label class="dropzone" for="j-permit">
+            <input id="j-permit" class="sr-file" name="permit_file" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" required>
+            <span class="dz-icon">
+              <svg width="38" height="38" viewBox="0 0 38 38" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 23V12M14.5 16.5 19 12l4.5 4.5M12.5 24.5V26a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-1.5"/>
+              </svg>
+            </span>
+            <span class="dz-text">
+              <strong class="dz-title">Upload your permit</strong>
+              <small class="dz-sub">JPG, PNG or PDF · max 5 MB</small>
+            </span>
+            <span class="browse">Browse</span>
+          </label>
+
+          <!-- Not in the Figma design, but the sign-up code needs them -->
+          <div class="two-col permit-meta">
+            <div>
+              <label for="j-permit-no">Permit number</label>
+              <div class="field no-icon">
+                <input id="j-permit-no" name="permit_no" type="text" placeholder="e.g. 2026-0457" value="{{ form.get('permit_no', '') }}" required>
+              </div>
+            </div>
+            <div>
+              <label for="j-permit-exp">Permit expiry</label>
+              <div class="field no-icon">
+                <input id="j-permit-exp" name="permit_expiry" type="date" {% if today %}min="{{ today }}"{% endif %} value="{{ form.get('permit_expiry', '') }}" required>
+              </div>
+            </div>
+          </div>
+
+          <label class="check terms">
+            <input type="checkbox" name="terms" required>
+            <span class="box"></span>
+            <span>I agree to the <a class="link" href="#">Terms of Service</a> and <a class="link" href="#">Privacy Policy</a></span>
+          </label>
+
+          <button class="btn-primary" type="submit">Submit for verification</button>
+        </form>
+      </div>
+
+      <p class="signup">Already have an account? <a class="link" href="{{ url_for('auth.login') }}">Log in</a></p>
+    </section>
+
+    <a class="portal-card portal-right" href="{{ CENRO_LOGIN_URL }}">
+      <img src="{{ url_for('static', filename='img/cenro-logo.png') }}" alt="" width="72" height="72">
+      <span>CENRO</span>
+    </a>
+  </main>
+
+  <!-- ===== Footer ===== -->
+  <footer class="footer">
+    <p class="tagline">Cleaner City, Greener Tomorrow</p>
+    <div class="footer-row">
+      <span>© 2026 {{ brand }}</span>
+      <nav>
+        <a href="#">Terms of Service</a>
+        <a href="#">Privacy Policy</a>
+      </nav>
     </div>
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, text in messages %}<div class="flash {{ category }}" style="margin-bottom:14px">{{ text }}</div>{% endfor %}
-    {% endwith %}
-    <form method="post">
-      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <div class="field"><label for="name">Full name</label>
-        <input id="name" name="name" required autofocus value="{{ form.get('name', '') }}"></div>
-      <div class="field"><label for="email">Email</label>
-        <input id="email" name="email" type="email" required value="{{ form.get('email', '') }}"></div>
-      <div class="field"><label for="phone">Phone (optional)</label>
-        <input id="phone" name="phone" value="{{ form.get('phone', '') }}"></div>
-      <div class="field"><label for="barangay_id">Your barangay</label>
-        <select id="barangay_id" name="barangay_id" required>
-          <option value="">Choose...</option>
-          {% for b in barangays %}<option value="{{ b.id }}" {{ 'selected' if form.get('barangay_id') == b.id|string }}>{{ b.name }}</option>{% endfor %}
-        </select></div>
-      <div class="field"><label for="password">Password (8+ characters)</label>
-        <input id="password" name="password" type="password" minlength="8" required></div>
-      <div class="field"><label for="confirm">Confirm password</label>
-        <input id="confirm" name="confirm" type="password" minlength="8" required></div>
-      <button class="btn block" type="submit">Create account</button>
-    </form>
-    <p class="login-foot" style="font-size:14px">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
-  </div>
-</div>
+  </footer>
+
+  <script>
+  (function () {
+    var body   = document.body;
+    var wrap   = document.querySelector('.forms');
+    var tabs   = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+    var forms  = { resident: document.getElementById('form-resident'),
+                   junkshop: document.getElementById('form-junkshop') };
+    var current = body.dataset.mode;
+
+    /* ---- keep the white card exactly as tall as the form being shown ---- */
+    function fit() { wrap.style.height = forms[current].offsetHeight + 'px'; }
+
+    function applyState() {
+      Object.keys(forms).forEach(function (key) {
+        var on = key === current;
+        forms[key].inert = !on;
+        forms[key].setAttribute('aria-hidden', on ? 'false' : 'true');
+      });
+      tabs.forEach(function (t) {
+        var on = t.dataset.mode === current;
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.tabIndex = on ? 0 : -1;
+      });
+    }
+
+    function setMode(mode) {
+      if (mode === current) return;
+      current = mode;
+      body.dataset.mode = mode;          // CSS does the colour change + slide
+      applyState();
+      fit();
+
+      // swap the heading texts with a quick fade
+      document.querySelectorAll('[data-swap]').forEach(function (el) {
+        el.classList.add('is-fading');
+        setTimeout(function () { el.textContent = el.dataset[mode]; el.classList.remove('is-fading'); }, 160);
+      });
+
+      // old server message belongs to the other form: hide it
+      var alerts = document.querySelector('.alerts');
+      if (alerts) alerts.style.display = 'none';
+
+      // so a refresh / shared link opens the same tab
+      try { history.replaceState(null, '', mode === 'junkshop' ? '?portal=junkshop' : location.pathname); } catch (e) {}
+    }
+
+    tabs.forEach(function (t) {
+      t.addEventListener('click', function () { setMode(t.dataset.mode); });
+      t.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          var next = tabs[(tabs.indexOf(t) + 1) % tabs.length];
+          setMode(next.dataset.mode); next.focus();
+        }
+      });
+    });
+
+    applyState();
+    fit();
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(fit);
+      ro.observe(forms.resident); ro.observe(forms.junkshop);
+    }
+    requestAnimationFrame(function () { requestAnimationFrame(function () { wrap.classList.add('ready'); }); });
+
+    /* ---- show / hide password ---- */
+    document.querySelectorAll('.toggle-pw').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var input = btn.parentElement.querySelector('input');
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', show);
+        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        btn.classList.toggle('is-showing', show);
+      });
+    });
+
+    /* ---- passwords must match (each form checks its own pair) ---- */
+    Object.keys(forms).forEach(function (key) {
+      var f = forms[key];
+      var pw = f.querySelector('input[name=password]');
+      var cf = f.querySelector('input[name=confirm]');
+      function check() { cf.setCustomValidity(cf.value && cf.value !== pw.value ? 'Passwords do not match.' : ''); }
+      pw.addEventListener('input', check); cf.addEventListener('input', check);
+    });
+
+    /* ---- permit upload box ---- */
+    var dz     = document.querySelector('.dropzone');
+    var input  = document.getElementById('j-permit');
+    var title  = dz.querySelector('.dz-title');
+    var sub    = dz.querySelector('.dz-sub');
+    var browse = dz.querySelector('.browse');
+    var idle   = { title: title.textContent, sub: sub.textContent };
+    var OK_EXT = /\.(jpe?g|png|pdf)$/i, MAX = 5 * 1024 * 1024;
+
+    function reset(msg) {
+      title.textContent = idle.title; sub.textContent = msg || idle.sub;
+      browse.textContent = 'Browse'; dz.classList.remove('has-file');
+      dz.classList.toggle('has-error', !!msg);
+    }
+    input.addEventListener('change', function () {
+      var f = input.files[0];
+      if (!f) return reset();
+      if (!OK_EXT.test(f.name)) { input.value = ''; return reset('Please choose a JPG, PNG or PDF.'); }
+      if (f.size > MAX)         { input.value = ''; return reset('That file is over 5 MB.'); }
+      title.textContent = f.name;
+      sub.textContent = (f.size / 1048576).toFixed(2) + ' MB · ready to submit';
+      browse.textContent = 'Change';
+      dz.classList.remove('has-error'); dz.classList.add('has-file');
+    });
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.add('is-drag'); });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.remove('is-drag'); });
+    });
+    dz.addEventListener('drop', function (e) {
+      if (e.dataTransfer && e.dataTransfer.files.length) {
+        input.files = e.dataTransfer.files;
+        input.dispatchEvent(new Event('change'));
+      }
+    });
+  })();
+  </script>
 </body>
 </html>

@@ -1,65 +1,281 @@
-{% set portal = 'junkshop' if request.args.get('portal') == 'junkshop' else 'icydo' %}
-<!doctype html>
+{#- Partners sign-in (Organization + Junkshop on ONE page).  Save this file as  partner/templates/login.html  -#}
+{#- Where the two corner buttons go. Replace the address if a site moves. -#}
+{%- set RESIDENT_LOGIN_URL = 'http://127.0.0.1:5003/login' -%}
+{%- set CENRO_LOGIN_URL    = 'http://127.0.0.1:5001/login' -%}
+{#- Junkshops sign up on the new page (Junkshop tab) of the resident site -#}
+{%- set JUNKSHOP_SIGNUP_URL = 'http://127.0.0.1:5003/register?portal=junkshop' -%}
+{%- set mode = 'junkshop' if ((request.form.get('portal') or request.args.get('portal')) == 'junkshop') else 'organization' -%}
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sign in · WasteWise ICYDO and Junkshop System</title>
-<style>
-  *{box-sizing:border-box}
-  body{margin:0;background:#EEF3F1;color:#0F2E2A;font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5}
-  .bar{background:#14302B;color:#fff;padding:0 28px;min-height:64px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-  .bar .name{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px}
-  .bar .name span{font-size:26px}
-  .bar .tag{color:#CFE3DB;font-size:15px;font-weight:600}
-  .wrap{display:flex;justify-content:center;padding:56px 16px}
-  .card{width:100%;max-width:520px;background:#fff;border:1px solid #DCE5E0;border-radius:22px;padding:28px}
-  h1{margin:0;font-size:38px;font-weight:800;letter-spacing:-.5px}
-  .hint{color:#5D6F69;margin:6px 0 18px}
-  .portals{display:flex;gap:12px;margin-bottom:22px}
-  .portal{flex:1;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid #DCE5E0;background:#fff;color:#0F2E2A;text-decoration:none;font-weight:600}
-  .portal.on{background:#1E7B3F;border-color:#1E7B3F;color:#fff}
-  label{display:block;font-weight:700;margin:0 0 8px}
-  .field{margin-bottom:18px}
-  input{width:100%;height:50px;border:1px solid #D6E0DB;background:#ECF1EE;border-radius:12px;padding:0 14px;font:inherit;color:#0F2E2A}
-  input:focus{outline:2px solid #1E7B3F;background:#fff}
-  button{height:46px;padding:0 22px;border:0;border-radius:12px;background:#1E7B3F;color:#fff;font:inherit;font-weight:800;cursor:pointer;margin-top:6px}
-  .note{color:#5D6F69;font-size:14px;margin:18px 0 0}
-  .err{background:#FBE4E2;color:#8C1D18;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-weight:600}
-  .ok{background:#E6F4EA;color:#14532D;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-weight:600}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Partner log in · {{ brand }}</title>
+  <script>document.documentElement.classList.add('js');</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='partner.css') }}">
 </head>
-<body>
-<header class="bar">
-  <span class="name"><span>♻</span>WasteWise</span>
-  <span class="tag">ICYDO and Junkshop System</span>
-</header>
-<div class="wrap">
-  <div class="card">
-    <h1>Welcome</h1>
-    <p class="hint">Pick your portal first.</p>
-    <div class="portals">
-      <a class="portal {{ 'on' if portal == 'icydo' }}" href="{{ url_for('auth.login', portal='icydo') }}">ICYDO</a>
-      <a class="portal {{ 'on' if portal == 'junkshop' }}" href="{{ url_for('auth.login', portal='junkshop') }}">Junkshop</a>
+<body class="page-partner" data-mode="{{ mode }}">
+
+  <!-- Two background pictures stacked; the orange one fades in for Junkshop -->
+  <div class="bg bg-yellow" aria-hidden="true"></div>
+  <div class="bg bg-orange" aria-hidden="true"></div>
+
+  <!-- ===== Top bar ===== -->
+  <header class="topbar">
+    <a class="brand" href="#">
+      <svg class="logo-mark" width="38" height="38" viewBox="48 14 38 38" fill="none" aria-hidden="true">
+<defs><linearGradient id="lm-grad" x1="48" y1="14" x2="48" y2="52" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--brand-1)"/><stop offset="1" style="stop-color:var(--brand-2)"/></linearGradient></defs>
+<path d="M75 14H59C52.9249 14 48 18.9249 48 25V41C48 47.0751 52.9249 52 59 52H75C81.0751 52 86 47.0751 86 41V25C86 18.9249 81.0751 14 75 14Z" fill="url(#lm-grad)"/>
+<path d="M68.6 27.3999L73.1 34.9999" stroke-width="3.2" stroke-linecap="round" style="stroke:var(--glyph)"/>
+<path d="M75.5 39.1999L69.3 37.1999L76.8 32.8999L75.5 39.1999Z" style="fill:var(--glyph)"/>
+<path d="M71.9 38.8H63.1" stroke-width="3.2" stroke-linecap="round" style="stroke:var(--glyph)"/>
+<path d="M58.3 38.7999L63.1 34.3999V43.0999L58.3 38.7999Z" style="fill:var(--glyph)"/>
+<path d="M60.4 35.9L64.9 28.2" stroke-width="3.2" stroke-linecap="round" style="stroke:var(--glyph)"/>
+<path d="M67.3 24L68.6 30.4L61.1 26L67.3 24Z" style="fill:var(--glyph)"/>
+</svg>
+      <span class="brand-text">
+        <strong>{{ brand }}</strong>
+        <small>Waste collection and recycling</small>
+      </span>
+    </a>
+
+    <a class="help-link" href="#">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <circle cx="9" cy="9" r="8.25"/>
+        <path d="M6.9 7.2a2.2 2.2 0 1 1 3.2 1.95c-.65.35-1.1.85-1.1 1.55"/>
+        <circle cx="9" cy="13" r=".6" fill="currentColor" stroke="none"/>
+      </svg>
+      Help Center
+    </a>
+  </header>
+
+  <!-- ===== Main area ===== -->
+  <main class="stage">
+
+    <!-- Left: residents log in -->
+    <a class="portal-card portal-left is-residents" href="{{ RESIDENT_LOGIN_URL }}">
+      <img src="{{ url_for('static', filename='img/residents-small.svg') }}" alt="" width="62" height="59">
+      <span>Residents</span>
+    </a>
+
+    <section class="login-card" aria-labelledby="login-title">
+      <svg class="badge" width="80" height="80" viewBox="680 90 80 80" fill="none" aria-hidden="true">
+<defs><linearGradient id="bd-grad" x1="687" y1="97" x2="687" y2="163" gradientUnits="userSpaceOnUse"><stop style="stop-color:var(--brand-1)"/><stop offset="1" style="stop-color:var(--brand-2)"/></linearGradient></defs>
+<path d="M720 170C742.091 170 760 152.091 760 130C760 107.909 742.091 90 720 90C697.909 90 680 107.909 680 130C680 152.091 697.909 170 720 170Z" fill="white"/>
+<path d="M720 163C738.225 163 753 148.225 753 130C753 111.775 738.225 97 720 97C701.775 97 687 111.775 687 130C687 148.225 701.775 163 720 163Z" fill="url(#bd-grad)"/>
+<path d="M722.8 118.8L730.3 131.8" stroke-width="4.6" stroke-linecap="round" style="stroke:var(--glyph)"/>
+<path d="M733.7 137.7L724.9 134.9L735.6 128.7L733.7 137.7Z" style="fill:var(--glyph)"/>
+<path d="M728.3 138H713.3" stroke-width="4.6" stroke-linecap="round" style="stroke:var(--glyph)"/>
+<path d="M706.4 138L713.3 131.8V144.2L706.4 138Z" style="fill:var(--glyph)"/>
+<path d="M708.9 133.2L716.4 120.2" stroke-width="4.6" stroke-linecap="round" style="stroke:var(--glyph)"/>
+<path d="M719.8 114.3L721.8 123.3L711 117.1L719.8 114.3Z" style="fill:var(--glyph)"/>
+</svg>
+
+      <span class="pill" data-swap
+            data-organization="Organization sign in"
+            data-junkshop="Junk shop sign in">{{ 'Junk shop sign in' if mode == 'junkshop' else 'Organization sign in' }}</span>
+      <h1 id="login-title">Welcome Back</h1>
+      <p class="subtitle" data-swap
+         data-organization="Log in to post clean-up events and manage your organization."
+         data-junkshop="Log in to manage your shop listing and materials.">{% if mode == 'junkshop' %}Log in to manage your shop listing and materials.{% else %}Log in to post clean-up events and manage your organization.{% endif %}</p>
+
+      <!-- Messages from the server (wrong password, waiting for approval...) -->
+      <div class="alerts">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, text in messages %}
+            <div class="alert {{ category }}" role="alert">{{ text }}</div>
+          {% endfor %}
+        {% endwith %}
+      </div>
+
+      <!-- Organization / Junkshop switch -->
+      <div class="tabs" role="tablist" aria-label="Account type">
+        <button class="tab" type="button" role="tab" data-mode="organization"
+                aria-selected="{{ 'true' if mode == 'organization' else 'false' }}"><span>Organization</span></button>
+        <button class="tab" type="button" role="tab" data-mode="junkshop"
+                aria-selected="{{ 'true' if mode == 'junkshop' else 'false' }}"><span>Junkshop</span></button>
+      </div>
+
+      <form method="post">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <!-- tells the server which kind of partner is logging in: icydo = organization -->
+        <input type="hidden" id="portal" name="portal" value="{{ 'junkshop' if mode == 'junkshop' else 'icydo' }}">
+
+        <label for="email">Email</label>
+        <div class="field">
+          <svg class="icon icon-left" width="24" height="18" viewBox="557 354 24 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+            <rect x="558" y="355" width="22" height="16" rx="3.5"/>
+            <path d="M558.5 356L569 365L579.5 356"/>
+          </svg>
+          <input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="username" required>
+        </div>
+
+        <label for="password">Password</label>
+        <div class="field">
+          <svg class="icon icon-left" width="20" height="25" viewBox="559 442 20 25" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="560" y="452" width="18" height="14" rx="3.5"/>
+            <path d="M564 452V448.5a5 5 0 0 1 10 0V452"/>
+          </svg>
+          <input id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+          <button class="toggle-pw" type="button" aria-label="Show password" aria-pressed="false">
+            <svg width="24" height="18" viewBox="865 450 24 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+              <path d="M866 459C871 451 883 451 888 459C883 467 871 467 866 459Z"/>
+              <circle cx="877" cy="459" r="3"/>
+              <path class="eye-slash" d="M868 453L886 465" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="row">
+          <label class="check">
+            <input type="checkbox" name="remember">
+            <span class="box"></span>
+            Remember me
+          </label>
+          <a class="link" href="#">Forgot password?</a>
+        </div>
+
+        <button class="btn-primary" type="submit">Log in</button>
+
+        <!-- The part under the button is different for each tab -->
+        <div class="panes">
+
+          <!-- Organization: accounts are issued by CENRO -->
+          <div class="pane pane-organization" id="pane-organization">
+            <div class="info-box">
+              <svg class="info-icon" width="26" height="26" viewBox="556 667 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <circle cx="568" cy="679" r="11.1"/>
+                <path d="M568 684v-7.6"/>
+                <circle cx="568" cy="674.4" r=".9" fill="currentColor" stroke="none"/>
+              </svg>
+              <div>
+                <strong>Account issued by CENRO</strong>
+                <p>Use your temporary password at first log in, then change it.</p>
+              </div>
+            </div>
+            <p class="signup">Need an account? <a class="link" href="#">Contact CENRO</a></p>
+          </div>
+
+          <!-- Junkshop: can sign in with Google or sign up -->
+          <div class="pane pane-junkshop" id="pane-junkshop">
+            <div class="divider"><span>or continue with</span></div>
+            <button class="btn-google" type="button">
+              <img src="{{ url_for('static', filename='img/google.svg') }}" alt="" width="24" height="24">
+              Continue with Google
+            </button>
+            <p class="signup">Don’t have an account?
+              <a class="link" href="{{ JUNKSHOP_SIGNUP_URL }}">Sign up</a>
+            </p>
+          </div>
+
+        </div>
+      </form>
+    </section>
+
+    <!-- Right: CENRO log in -->
+    <a class="portal-card portal-right" href="{{ CENRO_LOGIN_URL }}">
+      <img src="{{ url_for('static', filename='img/cenro-logo.png') }}" alt="" width="72" height="72">
+      <span>CENRO</span>
+    </a>
+  </main>
+
+  <!-- ===== Footer ===== -->
+  <footer class="footer">
+    <p class="tagline">Cleaner City, Greener Tomorrow</p>
+    <div class="footer-row">
+      <span>© 2026 {{ brand }}</span>
+      <nav>
+        <a href="#">Terms of Service</a>
+        <a href="#">Privacy Policy</a>
+      </nav>
     </div>
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, text in messages %}<div class="{{ 'ok' if category == 'ok' else 'err' }}">{{ text }}</div>{% endfor %}
-    {% endwith %}
-    <form method="post">
-      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <input type="hidden" name="portal" value="{{ portal }}">
-      <div class="field"><label for="username">Username</label>
-        <input id="username" name="username" autocomplete="username" required autofocus></div>
-      <div class="field"><label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required></div>
-      <button type="submit">Sign in to {{ 'Junkshop' if portal == 'junkshop' else 'ICYDO' }} portal</button>
-    </form>
-    <p class="note">No account yet? <a href="{{ url_for('register', portal=portal) }}">Register as {{ 'a junk shop' if portal == 'junkshop' else 'ICYDO' }}</a>. CENRO will review and approve it.</p>
-    <p class="note" style="margin-top:8px">
-      {% if portal == 'junkshop' %}Demo: junkshop / junk123. Junkshops register, then CENRO verifies the permit.
-      {% else %}Demo: icydo / icydo123. ICYDO registers, then CENRO approves the account.{% endif %}
-    </p>
-  </div>
-</div>
+  </footer>
+
+  <script>
+  (function () {
+    var body  = document.body;
+    var tabs  = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+    var panes = { organization: document.getElementById('pane-organization'),
+                  junkshop:     document.getElementById('pane-junkshop') };
+    var wrap  = document.querySelector('.panes');
+    var portal = document.getElementById('portal');
+    var current = body.dataset.mode;
+
+    /* keep the area under the button exactly as tall as the pane being shown */
+    function fit() { wrap.style.height = panes[current].offsetHeight + 'px'; }
+
+    function applyState() {
+      Object.keys(panes).forEach(function (key) {
+        var on = key === current;
+        panes[key].inert = !on;
+        panes[key].setAttribute('aria-hidden', on ? 'false' : 'true');
+      });
+      tabs.forEach(function (t) {
+        var on = t.dataset.mode === current;
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.tabIndex = on ? 0 : -1;
+      });
+    }
+
+    function setMode(mode) {
+      if (mode === current) return;
+      current = mode;
+      body.dataset.mode = mode;                       // CSS does the colour change
+      portal.value = mode === 'junkshop' ? 'junkshop' : 'icydo';
+      applyState();
+      fit();
+
+      document.querySelectorAll('[data-swap]').forEach(function (el) {
+        el.classList.add('is-fading');
+        setTimeout(function () { el.textContent = el.dataset[mode]; el.classList.remove('is-fading'); }, 160);
+      });
+
+      var alerts = document.querySelector('.alerts');
+      if (alerts) alerts.style.display = 'none';
+
+      // keep other parts of the address (like ?next=...) and only change "portal"
+      try {
+        var u = new URL(location.href);
+        u.searchParams.set('portal', portal.value);
+        history.replaceState(null, '', u);
+      } catch (e) {}
+    }
+
+    tabs.forEach(function (t) {
+      t.addEventListener('click', function () { setMode(t.dataset.mode); });
+      t.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          var next = tabs[(tabs.indexOf(t) + 1) % tabs.length];
+          setMode(next.dataset.mode); next.focus();
+        }
+      });
+    });
+
+    applyState();
+    fit();
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(fit);
+      ro.observe(panes.organization); ro.observe(panes.junkshop);
+    }
+    requestAnimationFrame(function () { requestAnimationFrame(function () { wrap.classList.add('ready'); }); });
+
+    /* show / hide password */
+    var pw = document.getElementById('password');
+    var toggle = document.querySelector('.toggle-pw');
+    toggle.addEventListener('click', function () {
+      var show = pw.type === 'password';
+      pw.type = show ? 'text' : 'password';
+      toggle.setAttribute('aria-pressed', show);
+      toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      toggle.classList.toggle('is-showing', show);
+    });
+  })();
+  </script>
 </body>
 </html>

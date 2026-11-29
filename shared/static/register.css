@@ -1,0 +1,271 @@
+/* ==========================================================
+   WasteWise – Create Account (Resident + Junkshop on one page)
+   Loads AFTER login.css. Only the differences live here.
+
+   How the green -> orange switch works:
+   - every colour is a CSS variable (--ink, --green, --btn-from ...)
+   - <body data-mode="resident|junkshop"> decides which set is used
+   - @property makes the variables "animatable", so the browser
+     fades smoothly from one set to the other (0.6s)
+   ========================================================== */
+
+/* ---------- 1. Colour variables that can animate ---------- */
+@property --ink          { syntax: '<color>'; inherits: true; initial-value: #15382A; }
+@property --muted        { syntax: '<color>'; inherits: true; initial-value: #6A8077; }
+@property --placeholder  { syntax: '<color>'; inherits: true; initial-value: #8FA89B; }
+@property --icon         { syntax: '<color>'; inherits: true; initial-value: #6F927F; }
+@property --green        { syntax: '<color>'; inherits: true; initial-value: #1F8A4E; }
+@property --green-dark   { syntax: '<color>'; inherits: true; initial-value: #1B7A45; }
+@property --pill-bg      { syntax: '<color>'; inherits: true; initial-value: #E3F5EA; }
+@property --field-bg     { syntax: '<color>'; inherits: true; initial-value: #F3F9F5; }
+@property --border       { syntax: '<color>'; inherits: true; initial-value: #D3E6DA; }
+@property --line         { syntax: '<color>'; inherits: true; initial-value: #D6EADD; }
+@property --btn-from     { syntax: '<color>'; inherits: true; initial-value: #2FAB61; }
+@property --btn-to       { syntax: '<color>'; inherits: true; initial-value: #1B8049; }
+@property --brand-1      { syntax: '<color>'; inherits: true; initial-value: #37B366; }
+@property --brand-2      { syntax: '<color>'; inherits: true; initial-value: #17783F; }
+@property --page-bg      { syntax: '<color>'; inherits: true; initial-value: #F1FAF4; }
+@property --shadow       { syntax: '<color>'; inherits: true; initial-value: rgba(27, 94, 58, .18); }
+@property --shadow-sm    { syntax: '<color>'; inherits: true; initial-value: rgba(27, 94, 58, .12); }
+
+/* Green (resident) */
+body.page-register {
+  --ink: #15382A;  --muted: #6A8077;  --placeholder: #8FA89B;  --icon: #6F927F;
+  --green: #1F8A4E;  --green-dark: #1B7A45;
+  --pill-bg: #E3F5EA;  --field-bg: #F3F9F5;  --border: #D3E6DA;  --line: #D6EADD;
+  --btn-from: #2FAB61;  --btn-to: #1B8049;
+  --brand-1: #37B366;  --brand-2: #17783F;
+  --page-bg: #F1FAF4;
+  --shadow: rgba(27, 94, 58, .18);  --shadow-sm: rgba(27, 94, 58, .12);
+}
+/* Orange (junkshop) */
+body.page-register[data-mode="junkshop"] {
+  --ink: #3D1F06;  --muted: #9A6A45;  --placeholder: #C49C7E;  --icon: #B9825A;
+  --green: #CF5F0D;  --green-dark: #A8480A;
+  --pill-bg: #FDE6CF;  --field-bg: #FFF6EE;  --border: #F3D4B8;  --line: #F3D9BF;
+  --btn-from: #F4912F;  --btn-to: #D96A10;
+  --brand-1: #F7A043;  --brand-2: #D4650E;
+  --page-bg: #FFF4E8;
+  --shadow: rgba(138, 61, 8, .18);  --shadow-sm: rgba(138, 61, 8, .12);
+}
+
+body.page-register {
+  background: var(--page-bg);
+  isolation: isolate;
+  transition:
+    --ink .6s ease, --muted .6s ease, --placeholder .6s ease, --icon .6s ease,
+    --green .6s ease, --green-dark .6s ease, --pill-bg .6s ease, --field-bg .6s ease,
+    --border .6s ease, --line .6s ease, --btn-from .6s ease, --btn-to .6s ease,
+    --brand-1 .6s ease, --brand-2 .6s ease, --page-bg .6s ease,
+    --shadow .6s ease, --shadow-sm .6s ease;
+}
+
+/* ---------- 2. Two background pictures that cross-fade ---------- */
+.bg {
+  position: fixed; inset: 0; z-index: -1;
+  background-position: center bottom;
+  background-size: cover;
+  background-repeat: no-repeat;
+  transition: opacity .6s ease;
+}
+.bg-green  { background-image: url("img/background-register.svg"); }
+.bg-orange { background-image: url("img/background-orange.svg"); opacity: 0; }
+body[data-mode="junkshop"] .bg-orange { opacity: 1; }
+
+/* ---------- 3. Re-colour the bits login.css had hard-coded in green ---------- */
+.page-register .portal-card  { box-shadow: 0 6px 20px var(--shadow-sm); }
+.page-register .login-card   { box-shadow: 0 18px 60px var(--shadow); }
+.page-register .field input:focus,
+.page-register .field select:focus {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 16%, transparent);
+}
+.page-register .btn-primary {
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--btn-to) 9%, transparent),
+              0 8px 16px color-mix(in srgb, var(--btn-to) 20%, transparent);
+}
+.page-register :focus-visible { outline-color: color-mix(in srgb, var(--green) 45%, transparent); }
+.page-register .check input:focus-visible + .box {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 20%, transparent);
+}
+
+.logo-mark { display: block; flex: none; }
+.badge { display: block; }
+
+/* ---------- 4. Heading texts that fade when they change ---------- */
+[data-swap] { transition: opacity .16s ease; }
+[data-swap].is-fading { opacity: 0; }
+.page-register .subtitle { max-width: 262px; }
+
+/* ---------- 5. Server messages ---------- */
+.alerts .alert { margin: 12px 0 0; text-align: left; }
+
+/* ---------- 6. Resident / Junkshop tabs (with a sliding coloured thumb) ---------- */
+.tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+/* the coloured thumb that slides between the two tabs */
+.tabs::before {
+  content: "";
+  position: absolute; top: 0; left: 0; z-index: 1;
+  width: calc(50% - 4px);
+  height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--btn-from), var(--btn-to));
+  transform: translateX(0);
+  transition: transform .45s cubic-bezier(.2, .8, .2, 1);
+}
+body[data-mode="junkshop"] .tabs::before { transform: translateX(calc(100% + 8px)); }
+
+.tab {
+  appearance: none; -webkit-appearance: none;
+  height: 38px; padding: 0;
+  background: #fff;
+  border: 1.2px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color .15s;
+}
+.tab:hover { border-color: color-mix(in srgb, var(--border) 60%, var(--green)); }
+.tab > span {
+  position: relative; z-index: 2;
+  font-size: 13.5px; font-weight: 700;
+  color: var(--ink);
+  transition: color .3s ease;
+}
+body[data-mode="resident"] .tab[data-mode="resident"] > span,
+body[data-mode="junkshop"] .tab[data-mode="junkshop"] > span { color: #fff; }
+
+/* ---------- 7. The two forms ---------- */
+.forms { margin-top: 13px; }
+.forms > form { margin: 0; text-align: left; }
+
+/* No JavaScript: only the form for the current mode is shown */
+.forms > form { display: none; }
+body[data-mode="resident"] #form-resident,
+body[data-mode="junkshop"] #form-junkshop { display: block; }
+
+/* With JavaScript: both forms are stacked, the inactive one fades + slides away */
+.js .forms { position: relative; }
+.js .forms.ready { transition: height .45s cubic-bezier(.2, .8, .2, 1); }
+.js .forms > form {
+  display: block;
+  position: absolute; top: 0; left: 0; width: 100%;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .22s ease, transform .45s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .45s;
+}
+.js .forms > .form-resident { transform: translateX(-28px); }
+.js .forms > .form-junkshop { transform: translateX(28px); }
+.js body[data-mode="resident"] #form-resident,
+.js body[data-mode="junkshop"] #form-junkshop {
+  opacity: 1; visibility: visible; pointer-events: auto; transform: none;
+  transition: opacity .35s ease .12s, transform .45s cubic-bezier(.2, .8, .2, 1) .05s, visibility 0s;
+}
+
+/* ---------- 8. Fields ---------- */
+.page-register .field { margin: 7px 0 13.5px; }
+.page-register .field input,
+.page-register .field select { height: 48px; padding-left: 48px; }
+.page-register .icon-left { left: 16px; }
+
+.form-junkshop .field { margin: 7px 0 9.5px; }
+.form-junkshop .field input,
+.form-junkshop .field select { height: 44px; }
+.field.no-icon input { padding-left: 16px; }
+.icon-right { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: var(--icon); pointer-events: none; }
+
+/* two boxes side by side */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.two-col .field { margin-bottom: 0; }
+.two-col .field input { padding-left: 44px; padding-right: 42px; }
+.two-col .field.no-icon input { padding-left: 14px; padding-right: 10px; }
+.two-col .toggle-pw { right: 12px; }
+.two-col label { line-height: 16px; }
+.form-junkshop .permit-meta { margin-top: 12px; }
+.form-junkshop .two-col + .label-row { margin-top: 9.5px; }
+
+/* dropdown that looks like the other fields */
+.page-register .field select {
+  width: 100%;
+  padding-right: 44px;
+  background: var(--field-bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  font-family: inherit; font-size: 14px;
+  color: var(--ink);
+  appearance: none; -webkit-appearance: none;
+  outline: none; cursor: pointer;
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.page-register .field select:invalid { color: var(--placeholder); }
+.page-register .field select option { color: #222; }
+.page-register .field select:focus { background-color: #fff; border-color: var(--green); }
+.page-register .field input[type="date"] { color: var(--ink); }
+.page-register .field input[type="date"]:invalid { color: var(--placeholder); }
+
+/* ---------- 9. Permit upload box ---------- */
+.label-row { display: flex; align-items: baseline; justify-content: space-between; }
+.label-row .hint { font-size: 11px; color: var(--muted); }
+
+.dropzone {
+  position: relative;
+  display: flex; align-items: center; gap: 12px;
+  height: 62px; margin-top: 7px; padding: 0 16px 0 19px;
+  background: var(--field-bg);
+  border: 1.4px dashed var(--icon);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background .2s, border-color .2s, box-shadow .2s;
+}
+.dropzone:hover, .dropzone.is-drag { background: #fff; border-color: var(--green); }
+.dropzone:focus-within { box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 16%, transparent); }
+.dropzone.has-file  { border-style: solid; border-color: var(--green); }
+.dropzone.has-error { border-color: #C0392B; }
+.dropzone.has-error .dz-sub { color: #C0392B; }
+
+.sr-file { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.dz-icon {
+  flex: none; display: grid; place-items: center;
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--pill-bg); color: var(--green);
+}
+.dz-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.dz-title { font-size: 13px; font-weight: 700; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dz-sub   { font-size: 11.5px; line-height: 14px; color: var(--muted); }
+.browse {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 72px; height: 28px; padding: 0 14px;
+  border-radius: 14px;
+  background: var(--pill-bg); color: var(--green-dark);
+  font-size: 12px; font-weight: 700;
+}
+
+/* ---------- 10. Terms + button ---------- */
+.check.terms { margin-top: 20px; align-items: center; font-size: 12.5px; line-height: 1.3; }
+.check.terms .link { font-size: 12.5px; }
+.form-junkshop .check.terms { margin-top: 16px; }
+
+.page-register .btn-primary { height: 52px; margin-top: 16px; }
+.form-junkshop .btn-primary { margin-top: 14px; }
+
+/* ---------- 11. Bottom of the card + footer ---------- */
+.page-register .login-card { padding-bottom: 28px; transition: padding-bottom .45s ease; }
+.page-register .signup { margin-top: 27px; transition: margin-top .45s cubic-bezier(.2, .8, .2, 1); }
+body[data-mode="junkshop"] .login-card { padding-bottom: 25px; }
+body[data-mode="junkshop"] .signup { margin-top: 18.5px; }
+.page-register .tagline { margin-bottom: 0; }
+
+@media (max-width: 520px) {
+  .two-col { grid-template-columns: 1fr; gap: 0; }
+  .two-col .field { margin-bottom: 9.5px; }
+  .dz-sub { white-space: normal; }
+}
+
+/* People who asked their device for less motion get instant changes */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; transition-delay: 0s !important; }
+}
