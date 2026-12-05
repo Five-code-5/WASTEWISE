@@ -43,6 +43,7 @@ class User(db.Model):
     approval = db.Column(db.String(10), nullable=False, default="approved")  # approved / pending / rejected
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    avatar = db.Column(db.String(80))     # profile photo file name
 
     barangay = db.relationship("Barangay")
 
@@ -55,6 +56,11 @@ class User(db.Model):
     @property
     def role_label(self):
         return ROLE_LABELS.get(self.role, self.role)
+
+    @property
+    def initials(self):
+        parts = (self.org_name or self.name or "?").split()
+        return "".join(p[0] for p in parts[:2]).upper()
 
     def permit_state(self, today):
         """'missing', 'expired' or 'valid'. CENRO checks this before approving a junk shop."""
@@ -96,6 +102,9 @@ class Preference(db.Model):
     remind_day_before = db.Column(db.Boolean, nullable=False, default=True)
     notify_delays = db.Column(db.Boolean, nullable=False, default=True)
     notify_events = db.Column(db.Boolean, nullable=False, default=True)
+    notify_event_requests = db.Column(db.Boolean, nullable=False, default=True)
+    notify_shop_requests = db.Column(db.Boolean, nullable=False, default=True)
+
 
 
 class Event(db.Model):

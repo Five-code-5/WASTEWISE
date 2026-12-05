@@ -1,0 +1,107 @@
+{#- New CENRO page layout (top bar + footer). Pages use it with:  {% extends "cenro_base.html" %}  -#}
+{% from "cenro_icons.html" import icon %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{% block title %}Home{% endblock %} · {{ brand }} {{ portal_label }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='cenro.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='cenro.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='cenro-mobile.css') }}">
+</head>
+<body class="cenro">
+
+<!-- faint recycle arrows in the page background -->
+<div class="page-arrows" aria-hidden="true"></div>
+
+<header class="cb-header">
+  <a class="cb-brand" href="{{ url_for(home_endpoint) }}">
+    <img src="{{ url_for('static', filename='img/logo-mark.svg') }}" alt="" width="40" height="40">
+    <span><b>{{ brand }}</b><small>Waste collection and recycling</small></span>
+  </a>
+
+  {#- The design shows 5 main links; any other pages (Picture notices, Residents...) go under "More". -#}
+  {% set primary = ['home', 'schedules', 'approvals', 'accounts', 'profile'] %}
+  {% macro navkey(ep) -%}
+    {{ 'home' if ep == home_endpoint else
+       'schedules' if 'schedule' in ep else
+       'approvals' if 'approval' in ep else
+       'picture' if 'picture' in ep else
+       'residents' if 'resident' in ep else
+       'accounts' if 'account' in ep else
+       'profile' if 'profile' in ep else 'dot' }}
+  {%- endmacro %}
+  {% set ns = namespace(extra=0, extra_on=false) %}
+  <nav class="cb-nav" aria-label="Main">
+    {% for label, ep in nav if has_ep(ep) %}
+      {% set key = navkey(ep)|trim %}
+      {% if key in primary %}
+        <a href="{{ url_for(ep) }}" class="{{ 'on' if request.endpoint == ep }}" {% if request.endpoint == ep %}aria-current="page"{% endif %}>
+          {{ icon(key, 18) }}<span>{{ label }}</span>
+        </a>
+      {% else %}
+        {% set ns.extra = ns.extra + 1 %}
+        {% if request.endpoint == ep %}{% set ns.extra_on = true %}{% endif %}
+      {% endif %}
+    {% endfor %}
+    {% if ns.extra %}
+      <details class="nav-more {{ 'has-on' if ns.extra_on }}">
+        <summary>{{ icon('dot', 18) }}<span>More</span>{{ icon('chevron', 14) }}</summary>
+        <div class="menu">
+          {% for label, ep in nav if has_ep(ep) %}
+            {% set key = navkey(ep)|trim %}
+            {% if key not in primary %}
+              <a href="{{ url_for(ep) }}" class="{{ 'on' if request.endpoint == ep }}">{{ icon(key, 18) }}{{ label }}</a>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </details>
+    {% endif %}
+  </nav>
+
+  <div class="cb-right">
+{% block bell %}
+  <a class="cb-bell" href="{{ url_for(home_endpoint) }}#notifications" aria-label="Notifications">
+    {{ icon('bell', 22) }}
+  </a>
+{% endblock %}
+
+    <details class="cb-user">
+      <summary>
+        <span class="avatar"><img src="{{ url_for('static', filename='img/cenro-seal.png') }}" alt="" width="40" height="40"></span>
+        <span class="who"><b>{{ g.user.name }}</b><small>{{ g.user.role_label }}</small></span>
+        {{ icon('chevron', 16) }}
+      </summary>
+      <div class="menu">
+        {% if has_ep('profile') %}<a href="{{ url_for('profile') }}">{{ icon('profile', 18) }} Profile</a>{% endif %}
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button type="submit">{{ icon('logout', 18) }} Log out</button>
+        </form>
+      </div>
+    </details>
+  </div>
+</header>
+
+<main class="cb-main">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, text in messages %}<div class="cb-flash {{ category }}" role="status">{{ text }}</div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="cb-footer">
+  <p class="tag">Cleaner City, Greener Tomorrow</p>
+  <div class="row">
+    <span>© 2026 {{ brand }}</span>
+    <nav><a href="#">Terms of Service</a><a href="#">Privacy Policy</a></nav>
+  </div>
+</footer>
+
+</body>
+</html>

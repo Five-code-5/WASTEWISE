@@ -1,85 +1,96 @@
-import re
+"""cenro/accounts.py  (replaces the old file)
 
-from flask import abort, flash, redirect, render_template, request, url_for
+Accounts page: verify junk shops, create Organization and CENRO accounts.
+Things that are new compared with the old file are marked  # NEW.
+"""
+import re
+from pathlib import Path
+
+from flask import abort, flash, g, redirect, render_template, request, send_file, session, url_for
 
 from shared.db import db
-from shared.models import CENRO, JUNKSHOP, RESIDENT, ROLE_LABELS, YOUTH, Barangay, User
+from shared.models import CENRO, JUNKSHOP, YOUTH, User
 from shared.services import today_local
 from shared.web import login_required
 
+from .account_helpers import initials, make_temp_password, make_username, permit_path    # NEW
+
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-USERNAME_RE = re.compile(r"^[a-z0-9._-]{3,30}$")
-CREATABLE = (YOUTH, JUNKSHOP)   # accounts CENRO manages
+# NEW: where the permit pictures/PDFs from the junk shop sign-up are kept (same folder for every site)
+PERMIT_DIR = Path(__file__).resolve().parents[1] / "instance" / "permits"
+# NEW: choices for "Organization type". Only saved if the User table gets an org_type column.
+ORG_TYPES = ("Youth organization", "School", "NGO / civic group", "Faith-based group", "Government office", "Other")
+SHOW = {"org": YOUTH, "shop": JUNKSHOP, "cenro": CENRO}                                 # NEW: which accounts to list
 
 
 def register_accounts(app):
+    def page(tab="org", form=None):
+        show = request.args.get("show", "org")
+        if show not in SHOW:
+            show = "org"
+        today = today_local()
+        # everything that is waiting (or was rejected) - junk shops, and any organization that registered itself
+        pending = (User.query.filter(User.role.in_((YOUTH, JUNKSHOP)), User.approval != "approved")
+                   .order_by(User.created_at.desc()).all())
+        rows = (User.query.filter_by(role=SHOW[show], approval="approved")
+                .order_by(User.org_name, User.name).all())
+        has_doc = {u.id for u in pending if u.role == JUNKSHOP and permit_path(PERMIT_DIR, u.id)}
+        return render_template("accounts.html", pending=pending, rows=rows, show=show, tab=tab,
+                               form=form or {}, org_types=ORG_TYPES, has_org_type=hasattr(User, "org_type"),
+                               has_doc=has_doc, today=today, initials=initials,
+                               created=session.pop("new_account", None))
+
     @app.route("/accounts", methods=["GET", "POST"])
     @login_required(roles=(CENRO,))
     def accounts():
-        barangays = Barangay.query.order_by(Barangay.name).all()
+        if request.method == "GET":
+            return page(tab="cenro" if request.args.get("tab") == "cenro" else "org")
 
-        if request.method == "POST":
-            name = (request.form.get("name") or "").strip()
-            username = (request.form.get("username") or "").strip().lower()
-            email = (request.form.get("email") or "").strip().lower()
-            role = request.form.get("role")
-            org_name = (request.form.get("org_name") or "").strip()
-            phone = (request.form.get("phone") or "").strip() or None
-            password = request.form.get("password") or ""
-            barangay_id = request.form.get("barangay_id", type=int)
+        kind = "cenro" if request.form.get("account_type") == "cenro" else "org"
+        name = (request.form.get("name") or "").strip()
+        email = (request.form.get("email") or "").strip().lower()
+        phone = (request.form.get("phone") or "").strip() or None
+        org_name = (request.form.get("org_name") or "").strip()
+        position = (request.form.get("position") or "").strip()
+        org_type = request.form.get("org_type") or ""
 
-            problem = None
-            if not name:
-                problem = "Contact person name is required."
-            elif not USERNAME_RE.match(username):
-                problem = "Username must be 3 to 30 letters, numbers, dots, dashes or underscores."
-            elif not EMAIL_RE.match(email):
-                problem = "A valid email is required."
-            elif role not in CREATABLE:
-                problem = "Choose a role."
-            elif not org_name:
-                problem = "Organization or shop name is required."
-            elif role == JUNKSHOP and not db.session.get(Barangay, barangay_id or 0):
-                problem = "A junk shop needs a barangay."
-            elif len(password) < 8:
-                problem = "Password must be at least 8 characters."
-            elif User.query.filter_by(email=email).first():
-                problem = "That email already exists."
-            elif User.query.filter_by(username=username).first():
-                problem = "That username is taken."
+        problem = None
+        if kind == "org" and not org_name:
+            problem = "Organization name is required."
+        elif not name:
+            problem = "Contact person name is required." if kind == "org" else "Full name is required."
+        elif not EMAIL_RE.match(email):
+            problem = "A valid email is required."
+        elif kind == "org" and hasattr(User, "org_type") and org_type not in ORG_TYPES:
+            problem = "Choose an organization type."
+        elif User.query.filter_by(email=email).first():
+            problem = "That email already exists."
 
-            if problem:
-                flash(problem, "error")
-            else:
-                user = User(name=name, username=username, email=email, phone=phone, role=role,
-                            org_name=org_name, approval="approved",
-                            barangay_id=barangay_id if db.session.get(Barangay, barangay_id or 0) else None)
-                user.set_password(password)
-                db.session.add(user)
-                db.session.commit()
-                flash("Account created. Share the username and temporary password with them.", "ok")
-            return redirect(url_for("accounts"))
+        if problem:
+            flash(problem, "error")
+            return page(tab=kind, form=request.form)        # shown again with what you typed
 
-        show = request.args.get("role", "all")
-        q = User.query.filter(User.role.in_(CREATABLE), User.approval == "approved")
-        if show in CREATABLE:
-            q = q.filter_by(role=show)
-        rows = q.order_by(User.role, User.org_name).all()
-        pending = (User.query.filter(User.role.in_(CREATABLE), User.approval != "approved")
-                   .order_by(User.created_at.desc()).all())
-        return render_template(
-            "accounts.html", rows=rows, pending=pending, barangays=barangays, show=show,
-            creatable=[(r, ROLE_LABELS[r]) for r in CREATABLE],
-            resident_count=User.query.filter_by(role=RESIDENT).count(),
-            today=today_local(),
-        )
+        password = make_temp_password()                       # NEW: generated, not typed
+        user = User(name=name, email=email, phone=phone, role=CENRO if kind == "cenro" else YOUTH,
+                    username=make_username(email, lambda u: User.query.filter_by(username=u).first() is not None),
+                    # CENRO officers have no organization, so their position is kept in org_name
+                    org_name=(position or None) if kind == "cenro" else org_name,
+                    approval="approved")
+        if kind == "org" and hasattr(User, "org_type"):
+            user.org_type = org_type
+        user.set_password(password)
+        db.session.add(user)
+        db.session.commit()
+        # shown ONCE on the next page, then forgotten
+        session["new_account"] = {"label": org_name if kind == "org" else name, "email": email, "password": password}
+        return redirect(url_for("accounts", tab=kind))
 
     @app.post("/accounts/<int:user_id>/review")
     @login_required(roles=(CENRO,))
     def review_account(user_id):
         user = db.get_or_404(User, user_id)
         action = request.form.get("action")
-        if user.role not in CREATABLE or user.approval == "approved":
+        if user.role not in (YOUTH, JUNKSHOP) or user.approval == "approved":
             flash("That account isn't waiting for approval.", "error")
         elif action == "approve":
             state = user.permit_state(today_local()) if user.role == JUNKSHOP else "valid"
@@ -101,10 +112,22 @@ def register_accounts(app):
     @login_required(roles=(CENRO,))
     def toggle_account(user_id):
         user = db.get_or_404(User, user_id)
-        if user.role not in CREATABLE:
+        if user.role not in (YOUTH, JUNKSHOP, CENRO):                 # NEW: CENRO accounts can be switched too
             flash("That account can't be changed here.", "error")
+        elif user.id == g.user.id:                                      # NEW: don't lock yourself out
+            flash("You can't disable your own account.", "error")
         else:
             user.is_active = not user.is_active
             db.session.commit()
             flash("Account updated.", "ok")
-        return redirect(url_for("accounts"))
+        return redirect(url_for("accounts", show=request.form.get("show") or None))
+
+    # NEW: the "View document" link - opens the permit a junk shop uploaded
+    @app.get("/accounts/<int:user_id>/permit")
+    @login_required(roles=(CENRO,))
+    def account_permit(user_id):
+        user = db.get_or_404(User, user_id)
+        path = permit_path(PERMIT_DIR, user.id) if user.role == JUNKSHOP else None
+        if path is None:
+            abort(404)
+        return send_file(path)

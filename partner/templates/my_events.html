@@ -1,48 +1,212 @@
 {% extends "app_base.html" %}
 {% block title %}My events{% endblock %}
 {% block content %}
-<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
-  <div>
-    <h1>My events</h1>
-    <p class="sub">Track the status of every event you posted.</p>
-  </div>
-  <a class="btn" href="{{ url_for('create_event') }}">+ Create event</a>
-</div>
+<link rel="stylesheet" href="{{ url_for('static', filename='org-events.css') }}">
+<svg class="me-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="me-g6" x1="76" y1="310" x2="76" y2="366" gradientUnits="userSpaceOnUse"><stop stop-color="#FBEFB8"/><stop offset="1" stop-color="#FFFBEA"/></linearGradient><linearGradient id="me-g7" x1="76" y1="337.994" x2="76" y2="366" gradientUnits="userSpaceOnUse"><stop stop-color="#F3E48C"/><stop offset="1" stop-color="#E8D160"/></linearGradient><linearGradient id="me-g8" x1="76" y1="353.68" x2="76" y2="366" gradientUnits="userSpaceOnUse"><stop stop-color="#E9C43C"/><stop offset="1" stop-color="#C99A14"/></linearGradient><linearGradient id="me-g9" x1="76" y1="386" x2="76" y2="442" gradientUnits="userSpaceOnUse"><stop stop-color="#FDE6C4"/><stop offset="1" stop-color="#FFF7E8"/></linearGradient><linearGradient id="me-g10" x1="76" y1="413.994" x2="76" y2="442" gradientUnits="userSpaceOnUse"><stop stop-color="#F3E48C"/><stop offset="1" stop-color="#E8D160"/></linearGradient><linearGradient id="me-g11" x1="76" y1="429.68" x2="76" y2="442" gradientUnits="userSpaceOnUse"><stop stop-color="#E9C43C"/><stop offset="1" stop-color="#C99A14"/></linearGradient><linearGradient id="me-g12" x1="76" y1="462" x2="76" y2="518" gradientUnits="userSpaceOnUse"><stop stop-color="#CFE9F6"/><stop offset="1" stop-color="#F1F9FC"/></linearGradient><linearGradient id="me-g13" x1="76" y1="489.994" x2="76" y2="518" gradientUnits="userSpaceOnUse"><stop stop-color="#F3E48C"/><stop offset="1" stop-color="#E8D160"/></linearGradient>
+    <clipPath id="me-c1"><rect x="76" y="310" width="78" height="56" rx="16"/></clipPath>
+    <clipPath id="me-c2"><rect x="76" y="386" width="78" height="56" rx="16"/></clipPath>
+    <clipPath id="me-c3"><rect x="76" y="462" width="78" height="56" rx="16"/></clipPath>
+  </defs>
+  <symbol id="me-t1" viewBox="76 310 78 56"><g clip-path="url(#me-c1)">
+    <path d="M154 310H76V366H154V310Z" fill="url(#me-g6)"/>
+    <path opacity="0.95" d="M140 344.6C151.046 344.6 160 335.646 160 324.6C160 313.554 151.046 304.6 140 304.6C128.954 304.6 120 313.554 120 324.6C120 335.646 128.954 344.6 140 344.6Z" fill="#FFF3B8"/>
+    <path d="M76 350.32C95.5 338 115 353.68 134.5 342.48C154 331.28 154 344.72 154 343.6V366H76V350.32Z" fill="url(#me-g7)"/>
+    <path d="M76 360.4C99.4 350.32 122.8 363.2 154 353.68V366H76V360.4Z" fill="url(#me-g8)"/>
+    <path d="M85.78 348.9H84.92C84.688 348.9 84.5 349.088 84.5 349.32V354.78C84.5 355.012 84.688 355.2 84.92 355.2H85.78C86.012 355.2 86.2 355.012 86.2 354.78V349.32C86.2 349.088 86.012 348.9 85.78 348.9Z" fill="#8A5A3A"/>
+    <path d="M81.5999 350.18C83.6876 350.18 85.3799 348.488 85.3799 346.4C85.3799 344.312 83.6876 342.62 81.5999 342.62C79.5123 342.62 77.8199 344.312 77.8199 346.4C77.8199 348.488 79.5123 350.18 81.5999 350.18Z" fill="#8D9A1F"/>
+    <path d="M89.0999 350.18C91.1876 350.18 92.8799 348.488 92.8799 346.4C92.8799 344.312 91.1876 342.62 89.0999 342.62C87.0123 342.62 85.3199 344.312 85.3199 346.4C85.3199 348.488 87.0123 350.18 89.0999 350.18Z" fill="#8D9A1F"/>
+    <path d="M85.3999 348.46C88.4154 348.46 90.8599 346.016 90.8599 343C90.8599 339.985 88.4154 337.54 85.3999 337.54C82.3845 337.54 79.9399 339.985 79.9399 343C79.9399 346.016 82.3845 348.46 85.3999 348.46Z" fill="#A8B72E"/>
+    <path d="M95.0733 352.5H94.4266C94.2462 352.5 94.1 352.646 94.1 352.827V357.073C94.1 357.254 94.2462 357.4 94.4266 357.4H95.0733C95.2537 357.4 95.4 357.254 95.4 357.073V352.827C95.4 352.646 95.2537 352.5 95.0733 352.5Z" fill="#8A5A3A"/>
+    <path d="M91.8 353.44C93.4237 353.44 94.74 352.124 94.74 350.5C94.74 348.876 93.4237 347.56 91.8 347.56C90.1763 347.56 88.86 348.876 88.86 350.5C88.86 352.124 90.1763 353.44 91.8 353.44Z" fill="#8D9A1F"/>
+    <path d="M97.7 353.44C99.3237 353.44 100.64 352.124 100.64 350.5C100.64 348.876 99.3237 347.56 97.7 347.56C96.0763 347.56 94.76 348.876 94.76 350.5C94.76 352.124 96.0763 353.44 97.7 353.44Z" fill="#8D9A1F"/>
+    <path d="M94.7 352.147C97.0454 352.147 98.9467 350.245 98.9467 347.9C98.9467 345.555 97.0454 343.653 94.7 343.653C92.3547 343.653 90.4534 345.555 90.4534 347.9C90.4534 350.245 92.3547 352.147 94.7 352.147Z" fill="#A8B72E"/>
+    <path d="M137.357 345.2H136.443C136.198 345.2 136 345.399 136 345.644V351.357C136 351.602 136.198 351.8 136.443 351.8H137.357C137.602 351.8 137.8 351.602 137.8 351.357V345.644C137.8 345.399 137.602 345.2 137.357 345.2Z" fill="#8A5A3A"/>
+    <path d="M132.8 346.59C135.004 346.59 136.79 344.804 136.79 342.6C136.79 340.397 135.004 338.61 132.8 338.61C130.596 338.61 128.81 340.397 128.81 342.6C128.81 344.804 130.596 346.59 132.8 346.59Z" fill="#8D9A1F"/>
+    <path d="M140.8 346.59C143.004 346.59 144.79 344.804 144.79 342.6C144.79 340.397 143.004 338.61 140.8 338.61C138.596 338.61 136.81 340.397 136.81 342.6C136.81 344.804 138.596 346.59 140.8 346.59Z" fill="#8D9A1F"/>
+    <path d="M136.8 344.763C139.983 344.763 142.563 342.183 142.563 339C142.563 335.817 139.983 333.237 136.8 333.237C133.617 333.237 131.037 335.817 131.037 339C131.037 342.183 133.617 344.763 136.8 344.763Z" fill="#A8B72E"/>
+    <path d="M146.473 351.3H145.827C145.646 351.3 145.5 351.446 145.5 351.627V355.873C145.5 356.054 145.646 356.2 145.827 356.2H146.473C146.654 356.2 146.8 356.054 146.8 355.873V351.627C146.8 351.446 146.654 351.3 146.473 351.3Z" fill="#8A5A3A"/>
+    <path d="M143.3 352.34C144.924 352.34 146.24 351.024 146.24 349.4C146.24 347.776 144.924 346.46 143.3 346.46C141.676 346.46 140.36 347.776 140.36 349.4C140.36 351.024 141.676 352.34 143.3 352.34Z" fill="#8D9A1F"/>
+    <path d="M149.1 352.34C150.724 352.34 152.04 351.024 152.04 349.4C152.04 347.776 150.724 346.46 149.1 346.46C147.476 346.46 146.16 347.776 146.16 349.4C146.16 351.024 147.476 352.34 149.1 352.34Z" fill="#8D9A1F"/>
+    <path d="M146.2 351.047C148.545 351.047 150.447 349.145 150.447 346.8C150.447 344.455 148.545 342.553 146.2 342.553C143.855 342.553 141.953 344.455 141.953 346.8C141.953 349.145 143.855 351.047 146.2 351.047Z" fill="#A8B72E"/>
+  </g></symbol>
+  <symbol id="me-t2" viewBox="76 386 78 56"><g clip-path="url(#me-c2)">
+    <path d="M154 386H76V442H154V386Z" fill="url(#me-g9)"/>
+    <path opacity="0.95" d="M140 420.6C151.046 420.6 160 411.646 160 400.6C160 389.554 151.046 380.6 140 380.6C128.954 380.6 120 389.554 120 400.6C120 411.646 128.954 420.6 140 420.6Z" fill="#FFF3B8"/>
+    <path d="M105.7 362H83.7C82.0431 362 80.7 363.343 80.7 365V439C80.7 440.657 82.0431 442 83.7 442H105.7C107.357 442 108.7 440.657 108.7 439V365C108.7 363.343 107.357 362 105.7 362Z" fill="#ECC89A"/>
+    <path d="M119.9 336H89.9C88.2432 336 86.9 337.343 86.9 339V439C86.9 440.657 88.2432 442 89.9 442H119.9C121.557 442 122.9 440.657 122.9 439V339C122.9 337.343 121.557 336 119.9 336Z" fill="#F4D9B0"/>
+    <path d="M117.7 372H97.7C96.0431 372 94.7 373.343 94.7 375V439C94.7 440.657 96.0431 442 97.7 442H117.7C119.357 442 120.7 440.657 120.7 439V375C120.7 373.343 119.357 372 117.7 372Z" fill="#ECC89A"/>
+    <path d="M153.8 348H125.8C124.143 348 122.8 349.343 122.8 351V439C122.8 440.657 124.143 442 125.8 442H153.8C155.457 442 156.8 440.657 156.8 439V351C156.8 349.343 155.457 348 153.8 348Z" fill="#F4D9B0"/>
+    <path d="M167.6 322H133.6C131.943 322 130.6 323.343 130.6 325V439C130.6 440.657 131.943 442 133.6 442H167.6C169.257 442 170.6 440.657 170.6 439V325C170.6 323.343 169.257 322 167.6 322Z" fill="#ECC89A"/>
+    <path d="M165 362H143C141.343 362 140 363.343 140 365V439C140 440.657 141.343 442 143 442H165C166.657 442 168 440.657 168 439V365C168 363.343 166.657 362 165 362Z" fill="#F4D9B0"/>
+    <path d="M76 426.32C95.5 414 115 429.68 134.5 418.48C154 407.28 154 420.72 154 419.6V442H76V426.32Z" fill="url(#me-g10)"/>
+    <path d="M76 436.4C99.4 426.32 122.8 439.2 154 429.68V442H76V436.4Z" fill="url(#me-g11)"/>
+    <path d="M85.78 424.9H84.92C84.688 424.9 84.5 425.088 84.5 425.32V430.78C84.5 431.012 84.688 431.2 84.92 431.2H85.78C86.012 431.2 86.2 431.012 86.2 430.78V425.32C86.2 425.088 86.012 424.9 85.78 424.9Z" fill="#8A5A3A"/>
+    <path d="M81.5999 426.18C83.6876 426.18 85.3799 424.488 85.3799 422.4C85.3799 420.312 83.6876 418.62 81.5999 418.62C79.5123 418.62 77.8199 420.312 77.8199 422.4C77.8199 424.488 79.5123 426.18 81.5999 426.18Z" fill="#8D9A1F"/>
+    <path d="M89.0999 426.18C91.1876 426.18 92.8799 424.488 92.8799 422.4C92.8799 420.312 91.1876 418.62 89.0999 418.62C87.0123 418.62 85.3199 420.312 85.3199 422.4C85.3199 424.488 87.0123 426.18 89.0999 426.18Z" fill="#8D9A1F"/>
+    <path d="M85.3999 424.46C88.4154 424.46 90.8599 422.016 90.8599 419C90.8599 415.985 88.4154 413.54 85.3999 413.54C82.3845 413.54 79.9399 415.985 79.9399 419C79.9399 422.016 82.3845 424.46 85.3999 424.46Z" fill="#A8B72E"/>
+    <path d="M95.0733 428.5H94.4266C94.2462 428.5 94.1 428.646 94.1 428.827V433.073C94.1 433.254 94.2462 433.4 94.4266 433.4H95.0733C95.2537 433.4 95.4 433.254 95.4 433.073V428.827C95.4 428.646 95.2537 428.5 95.0733 428.5Z" fill="#8A5A3A"/>
+    <path d="M91.8 429.44C93.4237 429.44 94.74 428.124 94.74 426.5C94.74 424.876 93.4237 423.56 91.8 423.56C90.1763 423.56 88.86 424.876 88.86 426.5C88.86 428.124 90.1763 429.44 91.8 429.44Z" fill="#8D9A1F"/>
+    <path d="M97.7 429.44C99.3237 429.44 100.64 428.124 100.64 426.5C100.64 424.876 99.3237 423.56 97.7 423.56C96.0763 423.56 94.76 424.876 94.76 426.5C94.76 428.124 96.0763 429.44 97.7 429.44Z" fill="#8D9A1F"/>
+    <path d="M94.7 428.147C97.0454 428.147 98.9467 426.245 98.9467 423.9C98.9467 421.555 97.0454 419.653 94.7 419.653C92.3547 419.653 90.4534 421.555 90.4534 423.9C90.4534 426.245 92.3547 428.147 94.7 428.147Z" fill="#A8B72E"/>
+    <path d="M137.357 421.2H136.443C136.198 421.2 136 421.398 136 421.643V427.357C136 427.601 136.198 427.8 136.443 427.8H137.357C137.602 427.8 137.8 427.601 137.8 427.357V421.643C137.8 421.398 137.602 421.2 137.357 421.2Z" fill="#8A5A3A"/>
+    <path d="M132.8 422.59C135.004 422.59 136.79 420.804 136.79 418.6C136.79 416.396 135.004 414.61 132.8 414.61C130.596 414.61 128.81 416.396 128.81 418.6C128.81 420.804 130.596 422.59 132.8 422.59Z" fill="#8D9A1F"/>
+    <path d="M140.8 422.59C143.004 422.59 144.79 420.804 144.79 418.6C144.79 416.396 143.004 414.61 140.8 414.61C138.596 414.61 136.81 416.396 136.81 418.6C136.81 420.804 138.596 422.59 140.8 422.59Z" fill="#8D9A1F"/>
+    <path d="M136.8 420.763C139.983 420.763 142.563 418.183 142.563 415C142.563 411.817 139.983 409.237 136.8 409.237C133.617 409.237 131.037 411.817 131.037 415C131.037 418.183 133.617 420.763 136.8 420.763Z" fill="#A8B72E"/>
+    <path d="M146.473 427.3H145.827C145.646 427.3 145.5 427.446 145.5 427.627V431.873C145.5 432.054 145.646 432.2 145.827 432.2H146.473C146.654 432.2 146.8 432.054 146.8 431.873V427.627C146.8 427.446 146.654 427.3 146.473 427.3Z" fill="#8A5A3A"/>
+    <path d="M143.3 428.34C144.924 428.34 146.24 427.024 146.24 425.4C146.24 423.776 144.924 422.46 143.3 422.46C141.676 422.46 140.36 423.776 140.36 425.4C140.36 427.024 141.676 428.34 143.3 428.34Z" fill="#8D9A1F"/>
+    <path d="M149.1 428.34C150.724 428.34 152.04 427.024 152.04 425.4C152.04 423.776 150.724 422.46 149.1 422.46C147.476 422.46 146.16 423.776 146.16 425.4C146.16 427.024 147.476 428.34 149.1 428.34Z" fill="#8D9A1F"/>
+    <path d="M146.2 427.047C148.545 427.047 150.447 425.145 150.447 422.8C150.447 420.455 148.545 418.553 146.2 418.553C143.855 418.553 141.953 420.455 141.953 422.8C141.953 425.145 143.855 427.047 146.2 427.047Z" fill="#A8B72E"/>
+  </g></symbol>
+  <symbol id="me-t3" viewBox="76 462 78 56"><g clip-path="url(#me-c3)">
+    <path d="M154 462H76V518H154V462Z" fill="url(#me-g12)"/>
+    <path d="M76 502.32C95.5 490 115 505.68 134.5 494.48C154 483.28 154 496.72 154 495.6V518H76V502.32Z" fill="url(#me-g13)"/>
+    <path d="M76 510.16C99.4 503.44 122.8 515.2 154 506.8V518H76V510.16Z" fill="#8FD0EA"/>
+    <path d="M83.8 513.52C99.4 510.16 107.2 515.76 122.8 512.4" stroke-width="2" stroke-linecap="round" stroke="white" stroke-opacity="0.7"/>
+    <path d="M85.78 500.9H84.92C84.688 500.9 84.5 501.088 84.5 501.32V506.78C84.5 507.012 84.688 507.2 84.92 507.2H85.78C86.012 507.2 86.2 507.012 86.2 506.78V501.32C86.2 501.088 86.012 500.9 85.78 500.9Z" fill="#8A5A3A"/>
+    <path d="M81.5999 502.18C83.6876 502.18 85.3799 500.488 85.3799 498.4C85.3799 496.312 83.6876 494.62 81.5999 494.62C79.5123 494.62 77.8199 496.312 77.8199 498.4C77.8199 500.488 79.5123 502.18 81.5999 502.18Z" fill="#8D9A1F"/>
+    <path d="M89.0999 502.18C91.1876 502.18 92.8799 500.488 92.8799 498.4C92.8799 496.312 91.1876 494.62 89.0999 494.62C87.0123 494.62 85.3199 496.312 85.3199 498.4C85.3199 500.488 87.0123 502.18 89.0999 502.18Z" fill="#8D9A1F"/>
+    <path d="M85.3999 500.46C88.4154 500.46 90.8599 498.016 90.8599 495C90.8599 491.985 88.4154 489.54 85.3999 489.54C82.3845 489.54 79.9399 491.985 79.9399 495C79.9399 498.016 82.3845 500.46 85.3999 500.46Z" fill="#A8B72E"/>
+    <path d="M95.0733 504.5H94.4266C94.2462 504.5 94.1 504.646 94.1 504.827V509.073C94.1 509.254 94.2462 509.4 94.4266 509.4H95.0733C95.2537 509.4 95.4 509.254 95.4 509.073V504.827C95.4 504.646 95.2537 504.5 95.0733 504.5Z" fill="#8A5A3A"/>
+    <path d="M91.8 505.44C93.4237 505.44 94.74 504.124 94.74 502.5C94.74 500.876 93.4237 499.56 91.8 499.56C90.1763 499.56 88.86 500.876 88.86 502.5C88.86 504.124 90.1763 505.44 91.8 505.44Z" fill="#8D9A1F"/>
+    <path d="M97.7 505.44C99.3237 505.44 100.64 504.124 100.64 502.5C100.64 500.876 99.3237 499.56 97.7 499.56C96.0763 499.56 94.76 500.876 94.76 502.5C94.76 504.124 96.0763 505.44 97.7 505.44Z" fill="#8D9A1F"/>
+    <path d="M94.7 504.147C97.0454 504.147 98.9467 502.245 98.9467 499.9C98.9467 497.555 97.0454 495.653 94.7 495.653C92.3547 495.653 90.4534 497.555 90.4534 499.9C90.4534 502.245 92.3547 504.147 94.7 504.147Z" fill="#A8B72E"/>
+    <path d="M137.357 497.2H136.443C136.198 497.2 136 497.398 136 497.643V503.357C136 503.601 136.198 503.8 136.443 503.8H137.357C137.602 503.8 137.8 503.601 137.8 503.357V497.643C137.8 497.398 137.602 497.2 137.357 497.2Z" fill="#8A5A3A"/>
+    <path d="M132.8 498.59C135.004 498.59 136.79 496.804 136.79 494.6C136.79 492.396 135.004 490.61 132.8 490.61C130.596 490.61 128.81 492.396 128.81 494.6C128.81 496.804 130.596 498.59 132.8 498.59Z" fill="#8D9A1F"/>
+    <path d="M140.8 498.59C143.004 498.59 144.79 496.804 144.79 494.6C144.79 492.396 143.004 490.61 140.8 490.61C138.596 490.61 136.81 492.396 136.81 494.6C136.81 496.804 138.596 498.59 140.8 498.59Z" fill="#8D9A1F"/>
+    <path d="M136.8 496.763C139.983 496.763 142.563 494.183 142.563 491C142.563 487.817 139.983 485.237 136.8 485.237C133.617 485.237 131.037 487.817 131.037 491C131.037 494.183 133.617 496.763 136.8 496.763Z" fill="#A8B72E"/>
+    <path d="M146.473 503.3H145.827C145.646 503.3 145.5 503.446 145.5 503.627V507.873C145.5 508.054 145.646 508.2 145.827 508.2H146.473C146.654 508.2 146.8 508.054 146.8 507.873V503.627C146.8 503.446 146.654 503.3 146.473 503.3Z" fill="#8A5A3A"/>
+    <path d="M143.3 504.34C144.924 504.34 146.24 503.024 146.24 501.4C146.24 499.776 144.924 498.46 143.3 498.46C141.676 498.46 140.36 499.776 140.36 501.4C140.36 503.024 141.676 504.34 143.3 504.34Z" fill="#8D9A1F"/>
+    <path d="M149.1 504.34C150.724 504.34 152.04 503.024 152.04 501.4C152.04 499.776 150.724 498.46 149.1 498.46C147.476 498.46 146.16 499.776 146.16 501.4C146.16 503.024 147.476 504.34 149.1 504.34Z" fill="#8D9A1F"/>
+    <path d="M146.2 503.047C148.545 503.047 150.447 501.145 150.447 498.8C150.447 496.455 148.545 494.553 146.2 494.553C143.855 494.553 141.953 496.455 141.953 498.8C141.953 501.145 143.855 503.047 146.2 503.047Z" fill="#A8B72E"/>
+  </g></symbol>
+</svg>
 
-<div class="row">
-  {% for key, label in filters.items() %}
-    <a class="btn pill {{ '' if show == key else 'line' }}" href="{{ url_for('my_events', show=key if key != 'all' else None) }}">{{ label }}</a>
-  {% endfor %}
-</div>
+{% macro state(e) -%}{{ 'past' if e.event_date < today else e.status }}{%- endmacro %}
+{% set LABELS = {'approved': 'Approved', 'pending': 'Pending', 'rejected': 'Rejected', 'past': 'Past'} %}
 
-<div class="card flush">
-  {% if rows %}
-  <div class="scroll"><table>
-    <thead><tr><th>Event</th><th>Date</th><th>Barangay</th><th>Status</th><th>Interested</th><th></th></tr></thead>
-    <tbody>
-    {% for e in rows %}
-      <tr>
-        <td><b>{{ e.title }}</b><br><span class="muted">{{ e.place }} · Posted {{ e.created_at.strftime('%b %d') }}</span></td>
-        <td>{{ e.event_date.strftime('%b %d, %Y') }}{% if e.time_note %}<br><span class="muted">{{ e.time_note }}</span>{% endif %}</td>
-        <td>{{ e.barangay.name if e.barangay else 'Whole city' }}</td>
-        <td>
-          <span class="badge {{ '' if e.status == 'approved' else ('bad' if e.status == 'rejected' else 'wait') }}">{{ e.status_label }}</span>
-          {% if e.review_note %}<br><span class="muted">{{ e.review_note }}</span>{% endif %}
-        </td>
-        <td><b>{{ counts.get(e.id, 0) }}</b></td>
-        <td>
-          {% if e.status == 'approved' %}
-            <a class="btn small line" href="{{ url_for('participants', event=e.id) }}">View</a>
-          {% elif e.status == 'pending' %}
-          <form method="post" action="{{ url_for('delete_event', event_id=e.id) }}" onsubmit="return confirm('Withdraw this event?')">
-            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-            <button class="btn small danger" type="submit">Withdraw</button>
-          </form>
-          {% endif %}
-        </td>
-      </tr>
+<div class="org-events">
+  <header class="me-head">
+    <div>
+      <h1>My events</h1>
+      <p>Track the status of every event you posted.</p>
+    </div>
+    <a class="me-btn me-btn-main" href="{{ url_for('create_event') }}">Create event <span aria-hidden="true">+</span></a>
+  </header>
+
+  <nav class="me-chips" aria-label="Filter events">
+    {% for key, label in filters.items() %}
+      <a href="{{ url_for('my_events', show=key) }}" class="{{ 'on' if show == key }}">{{ label }}</a>
     {% endfor %}
-    </tbody></table></div>
-  {% else %}<div class="empty">{{ "You haven't proposed any events yet." if show == 'all' else 'No events here.' }}</div>{% endif %}
+  </nav>
+
+  <section class="me-card">
+    <div class="me-row me-th" aria-hidden="true">
+      <span>Event</span><span>Date</span><span>Barangay</span><span>Status</span><span>Interested</span><span>Actions</span>
+    </div>
+
+    {% for e in rows %}
+    {% set st = state(e)|trim %}
+    {% set n = counts.get(e.id, 0) %}
+    {% set locked = st == 'past' %}
+    <div class="me-row">
+      <div class="me-event">
+        <svg class="me-thumb" viewBox="0 0 78 56" aria-hidden="true"><use href="#me-t{{ e.id % 3 + 1 }}"/></svg>
+        <span><b>{{ e.title }}</b><small>Posted {{ e.created_at.strftime('%b') }} {{ e.created_at.day }}</small></span>
+      </div>
+      <div class="me-when" data-label="Date">{{ e.event_date.strftime('%a, %b') }} {{ e.event_date.day }}{% if e.time_note %} · {{ e.time_note }}{% endif %}</div>
+      <div data-label="Barangay">{{ e.barangay.name if e.barangay else 'Whole city' }}</div>
+      <div data-label="Status"><span class="me-pill me-{{ st }}">{{ LABELS[st] }}</span></div>
+      <div class="me-int" data-label="Interested">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.8-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.5 0 4 2 4 5"/></svg>
+        <b>{{ n }}</b>
+      </div>
+      <div class="me-actions">
+        <button type="button" class="me-act" data-open="ev-{{ e.id }}" title="View details" aria-label="View details of {{ e.title }}">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></button>
+        {% if locked %}
+        <span class="me-act is-off" title="Past events can't be edited"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/></svg></span>
+        {% else %}
+        <a class="me-act" href="{{ url_for('edit_event', event_id=e.id) }}" title="Edit event" aria-label="Edit {{ e.title }}">
+          <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/></svg></a>
+        {% endif %}
+        <button type="button" class="me-act me-del" title="Delete event" aria-label="Delete {{ e.title }}"
+                data-url="{{ url_for('delete_event', event_id=e.id) }}" data-title="{{ e.title }}" data-interested="{{ n }}">
+          <svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg></button>
+      </div>
+    </div>
+
+    <dialog id="ev-{{ e.id }}" class="me-dialog">
+      <h2>{{ e.title }}</h2>
+      <span class="me-pill me-{{ st }}">{{ LABELS[st] }}</span>
+      <dl>
+        <dt>Date and time</dt><dd>{{ e.event_date.strftime('%A, %B') }} {{ e.event_date.day }}, {{ e.event_date.year }}{% if e.time_note %} · {{ e.time_note }}{% endif %}</dd>
+        <dt>Venue</dt><dd>{{ e.place }}</dd>
+        <dt>Barangay</dt><dd>{{ e.barangay.name if e.barangay else 'Whole city' }}</dd>
+        <dt>Interested residents</dt><dd>{{ n }}</dd>
+        {% if e.description %}<dt>Details</dt><dd>{{ e.description }}</dd>{% endif %}
+        {% if e.status == 'rejected' and e.review_note %}<dt>CENRO note</dt><dd>{{ e.review_note }}</dd>{% endif %}
+      </dl>
+      <div class="me-dialog-actions">
+        {% if not locked %}<a class="me-btn me-btn-main" href="{{ url_for('edit_event', event_id=e.id) }}">Edit event</a>{% endif %}
+        <button type="button" class="me-btn me-btn-line" data-close>Close</button>
+      </div>
+    </dialog>
+    {% else %}
+    <p class="me-none">No events here yet. <a href="{{ url_for('create_event') }}">Create one</a>.</p>
+    {% endfor %}
+
+    <footer class="me-foot">
+      <span>Showing {{ rows|length }} of {{ total }} event{{ '' if total == 1 else 's' }}</span>
+      {% if pages > 1 %}
+      <span class="me-pages">
+        {% for p in range(1, pages + 1) %}
+          <a href="{{ url_for('my_events', show=show, page=p) }}" class="{{ 'on' if p == page }}">{{ p }}</a>
+        {% endfor %}
+      </span>
+      {% endif %}
+    </footer>
+  </section>
 </div>
+
+<dialog id="me-delete" class="me-dialog">
+  <h2>Delete this event?</h2>
+  <p id="me-delete-text"></p>
+  <form method="post" id="me-delete-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="me-dialog-actions">
+      <button class="me-btn me-btn-danger" type="submit">Delete event</button>
+      <button class="me-btn me-btn-line" type="button" data-close>Keep it</button>
+    </div>
+  </form>
+</dialog>
+
+{% include "_org_footer.html" %}
+
+<script>
+(function () {
+  document.querySelectorAll('[data-open]').forEach(function (b) {
+    b.addEventListener('click', function () { document.getElementById(b.dataset.open).showModal(); });
+  });
+  document.querySelectorAll('[data-close]').forEach(function (b) {
+    b.addEventListener('click', function () { b.closest('dialog').close(); });
+  });
+  document.querySelectorAll('dialog.me-dialog').forEach(function (d) {
+    d.addEventListener('click', function (ev) { if (ev.target === d) d.close(); });
+  });
+  var del = document.getElementById('me-delete');
+  document.querySelectorAll('.me-del').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var n = parseInt(b.dataset.interested, 10) || 0;
+      document.getElementById('me-delete-form').action = b.dataset.url;
+      document.getElementById('me-delete-text').textContent =
+        '"' + b.dataset.title + '" will be removed.' +
+        (n ? ' ' + n + ' interested resident' + (n === 1 ? '' : 's') + ' will no longer see it.' : '') +
+        ' This cannot be undone.';
+      del.showModal();
+    });
+  });
+})();
+</script>
 {% endblock %}

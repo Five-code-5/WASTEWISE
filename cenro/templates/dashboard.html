@@ -1,57 +1,240 @@
-{% extends "app_base.html" %}
+{#- CENRO dashboard.  Save as  cenro/templates/dashboard.html  (it replaces the old one) -#}
+{% extends "cenro_base.html" %}
+{% from "cenro_icons.html" import icon %}
+
+{#- ------------------------------------------------------------------
+    DEMO MODE.  Change false to true to preview the page with sample
+    numbers, notifications and chart (handy for checking the design).
+    Keep it false for real use.
+------------------------------------------------------------------ -#}
+{% set DEMO = false %}
+
+{#- ---- 1. Collect the data in one place -------------------------- -#}
+{% if DEMO %}
+  {% set stats = {'schedules': 24, 'events_waiting': 5, 'shops_waiting': 5, 'partners': 32,
+                  'schedules_delta': '+2 this month', 'events_delta': '3 new today',
+                  'shops_delta': '2 new today', 'partners_delta': '+4 this month',
+                  'schedules_trend': [2,3,3,4,3,5], 'events_trend': [3,2,4,3,5,4],
+                  'shops_trend': [1,3,2,4,3,3], 'partners_trend': [1,1,2,2,3,4]} %}
+  {% set attention = [
+      {'kind':'event','title':'Coastal clean-up drive','sub':'Green Youth Organization · Submitted 2 hours ago','tag':'Event','href':'#'},
+      {'kind':'event','title':'Recycle and swap day','sub':'Green Youth Organization · Submitted yesterday','tag':'Event','href':'#'},
+      {'kind':'shop','title':'EcoBuy Junkshop','sub':'Permit no. IL-2026-0412 · Submitted today','tag':'Junk shop','href':'#'},
+      {'kind':'shop','title':'GreenCycle Trading','sub':'Permit no. IL-2026-0398 · Submitted yesterday','tag':'Junk shop','href':'#'}] %}
+  {% set upcoming_rows = [
+      {'day':'27','mon':'NOV','name':'Tubod','sub':'Residual waste · Fri · 6:00 AM – 9:00 AM','status':''},
+      {'day':'27','mon':'NOV','name':'Mahayahay','sub':'Residual waste · Fri · 6:00 AM – 9:00 AM','status':''},
+      {'day':'30','mon':'NOV','name':'Pala-o','sub':'Residual waste · Mon · 6:00 AM – 9:00 AM','status':''},
+      {'day':'30','mon':'NOV','name':'Santiago','sub':'Residual waste · Mon · 6:00 AM – 9:00 AM','status':''}] %}
+  {% set notifs = [
+      {'kind':'event','title':'Green Youth Organization submitted an event','when':'5 min ago','unread':true},
+      {'kind':'shop','title':'EcoBuy Junkshop submitted a permit','when':'1 hour ago','unread':true},
+      {'kind':'people','title':'Eco Volunteers Organization logged in for the first time','when':'Yesterday','unread':false},
+      {'kind':'calendar','title':'Schedule for Tubod was updated','when':'Nov 24','unread':false}] %}
+  {% set report = {'label':'November 2026','months':['Jun','Jul','Aug','Sep','Oct','Nov'],
+                   'approved':[4,6,5,8,7,9],'rejected':[1,0,2,1,1,1],'verified':[3,2,4,3,5,4]} %}
+{% else %}
+  {# real data from the server (variables the old page already used) #}
+  {% set attention = [] %}
+  {% for e in events %}
+    {% set _ = attention.append({'kind':'event','title':e.title,
+        'sub': 'From ' ~ (e.proposer.org_name or e.proposer.name) ~ ' · ' ~ e.event_date.strftime('%b %d'),
+        'tag':'Event','href': url_for('event_approvals', status='pending', id=e.id)}) %}
+  {% endfor %}
+  {% for u in accounts %}
+    {% set _ = attention.append({'kind': 'shop' if 'junk' in (u.role_label|lower) else 'org',
+        'title': u.org_name or u.name,
+        'sub': (('Permit no. ' ~ u.permit_no ~ ' · ') if u.permit_no else '') ~ 'Submitted ' ~ u.created_at.strftime('%b %d'),
+        'tag': u.role_label, 'href': url_for('accounts')}) %}
+  {% endfor %}
+  {% set upcoming_rows = [] %}
+  {% for when, s in upcoming %}
+    {% set _ = upcoming_rows.append({'day': when.strftime('%d'), 'mon': when.strftime('%b')|upper, 'name': s.barangay.name,
+        'sub': 'Residual waste · ' ~ s.weekday_name ~ ((' · ' ~ s.time_note) if s.time_note else ''),
+        'status': s.status_label if s.status != 'on_schedule' else ''}) %}
+  {% endfor %}
+  {# Not provided by the server yet: the page shows an empty message until it is #}
+  {% set notifs = notifications if notifications is defined else [] %}
+  {% set report = report if report is defined else none %}
+{% endif %}
+
+{% set bell_count = unread_count if (unread_count is defined and not DEMO) else notifs|selectattr('unread')|list|length %}
+
 {% block title %}Home{% endblock %}
 {% block content %}
-<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
-  <div>
-    <h1>Welcome, {{ g.user.name }}</h1>
-    <p class="sub">Post collection schedules and review requests from partners.</p>
+
+<!-- ================= Hero ================= -->
+<section class="hero">
+  <svg class="hero-leaf" width="48" height="48" viewBox="95 151 48 48" fill="none" aria-hidden="true">
+    <path d="M97 196.5C95.8 171.9 111.4 155.7 140.5 153C140.5 181.8 124.3 196.8 99.7 196.5" stroke="#2FA95F" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M97 196.5C106 183.9 115.6 174.9 128.5 168" stroke="#2FA95F" stroke-width="5.4" stroke-linecap="round"/>
+  </svg>
+  <div class="hero-text">
+    <h1>Welcome back, {{ g.user.name }}!</h1>
+    <p>Post collection schedules and review requests from Organizations and junk shops.</p>
   </div>
-  <a class="btn" href="{{ url_for('schedule') }}">+ Post schedule</a>
-</div>
+  <img class="hero-art" src="{{ url_for('static', filename='img/dash-hero-art.svg') }}" alt="" width="632" height="66">
+  <a class="btn-main hero-cta" href="{{ url_for('schedule') }}">Post schedule {{ icon('plus', 18) }}</a>
+  <span class="hero-seal"><img src="{{ url_for('static', filename='img/cenro-seal.png') }}" alt="CENRO" width="104" height="104"></span>
+</section>
 
-<div class="stats">
-  <div class="stat"><span>Active schedules</span><b>{{ stats.schedules }}</b><span>Across all barangays</span></div>
-  <div class="stat"><span>Events to review</span><b>{{ stats.events_waiting }}</b><span>Waiting for approval</span></div>
-  <div class="stat"><span>Junk shops to verify</span><b>{{ stats.shops_waiting }}</b><span>Permits submitted</span></div>
-  <div class="stat"><span>Partner accounts</span><b>{{ stats.partners }}</b><span>Youth Dep. and junk shops</span></div>
-</div>
+<!-- ================= Four numbers ================= -->
+<section class="stat-row" aria-label="Summary">
+  {% macro stat(color, ic, number, label, sub, delta, series) %}
+  <article class="stat c-{{ color }}">
+    <span class="stat-ic">{{ icon(ic, 28) }}</span>
+    <div class="stat-body">
+      <b class="num">{{ number }}</b>
+      <span class="lab">{{ label }}</span>
+      <span class="sub">{{ sub }}</span>
+    </div>
+    {% if delta %}
+      <span class="delta">{{ delta }}</span>
+      {% if series %}
+        {% set vals = [] %}
+        {% for v in series %}{% set _ = vals.append(0 if number|float(0) == 0 else v) %}{% endfor %}
+        {% set mx = [vals|max, 1]|max %}
+        {% set pts = [] %}
+        {% for v in vals %}{% set _ = pts.append(('M' if loop.first else 'L') ~ (loop.index0 * 100 / ([vals|length - 1, 1]|max))|round(1) ~ ' ' ~ (20 - v / mx * 18)|round(1)) %}{% endfor %}
+        {% set line = pts|join(' ') %}
+        <svg class="spark" width="100" height="22" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true">
+          <path d="{{ line }} V22 H0 Z" class="area"/>
+          <path d="{{ line }}" class="line"/>
+        </svg>
+      {% endif %}
+    {% endif %}
+  </article>
+  {% endmacro %}
+  {{ stat('green',  'calendar', stats.schedules,      'Active schedules',     'Across all barangays',          stats.schedules_delta, stats.schedules_trend) }}
+  {{ stat('orange', 'clipboard', stats.events_waiting, 'Events to review',     'Waiting for approval',          stats.events_delta,    stats.events_trend) }}
+  {{ stat('blue',   'store',     stats.shops_waiting,  'Junk shops to verify', 'Permits submitted',             stats.shops_delta,     stats.shops_trend) }}
+  {{ stat('purple', 'users',     stats.partners,       'Active accounts',      'Organizations and junk shops',  stats.partners_delta,  stats.partners_trend) }}
+</section>
 
-<div class="grid2">
-  <div class="card wide">
-    <h2 style="margin-bottom:6px">Needs your attention</h2>
-    {% for e in events %}
-      <div class="list-row">
-        <span><b>{{ e.title }}</b><br><span class="muted">From {{ e.proposer.org_name or e.proposer.name }} · {{ e.event_date.strftime('%b %d') }} · Event</span></span>
-        <a class="btn small line" href="{{ url_for('event_approvals', status='pending', id=e.id) }}">Review</a>
+<!-- ================= Needs attention + Notifications ================= -->
+<section class="grid-attn">
+  <article class="card">
+    <header class="card-h"><h2>Needs your attention</h2>
+      {% if has_ep('event_approvals') %}<a class="see" href="{{ url_for('event_approvals') }}">See all</a>{% endif %}
+    </header>
+    <div class="attn-list">
+      {% for a in attention %}
+        <div class="attn-row">
+          <span class="ico k-{{ a.kind }}">{{ icon('megaphone' if a.kind == 'event' else 'store' if a.kind == 'shop' else 'users', 20) }}</span>
+          <span class="txt"><b>{{ a.title }}</b><small>{{ a.sub }}</small></span>
+          <span class="tag k-{{ a.kind }}">{{ a.tag }}</span>
+          <a class="btn-line" href="{{ a.href }}">Review</a>
+        </div>
+      {% else %}
+        <p class="empty">All caught up. Nothing is waiting for you.</p>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="card" id="notifications">
+    <header class="card-h"><h2>Notifications</h2>
+      {% if notifs and (DEMO or has_ep('notifications_read')) %}
+        <form class="read-form" method="post" action="{{ url_for('notifications_read') if has_ep('notifications_read') else '#' }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button class="see" type="submit">Mark all read</button>
+        </form>
+      {% endif %}
+    </header>
+    <div class="notif-list">
+      {% for n in notifs %}
+        <div class="notif">
+          <span class="ico round k-{{ n.kind }}">{{ icon({'event':'megaphone','shop':'store','people':'users','calendar':'calendar'}[n.kind] or 'bell', 20) }}</span>
+          <span class="txt"><b>{{ n.title }}</b><small>{{ n.when }}</small></span>
+          {% if n.unread %}<i class="dot" title="Unread"></i>{% endif %}
+        </div>
+      {% else %}
+        <p class="empty">No notifications yet.</p>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+
+<!-- ================= Upcoming collections + Report ================= -->
+<section class="grid-report">
+  <article class="card">
+    <header class="card-h"><h2>Upcoming collections</h2>
+      <a class="see" href="{{ url_for('schedule') }}">See all</a>
+    </header>
+    <div class="up-list">
+      {% for r in upcoming_rows %}
+        <div class="up-row">
+          <span class="day"><b>{{ r.day }}</b><small>{{ r.mon }}</small></span>
+          <span class="txt"><b>{{ r.name }}</b><small>{{ r.sub }}</small></span>
+          {% if r.status %}<span class="tag k-event">{{ r.status }}</span>{% endif %}
+        </div>
+      {% else %}
+        <p class="empty">No schedules posted yet.</p>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="card report">
+    <header class="card-h report-h">
+      <div><h2>Detailed report</h2><p class="sub">Approvals and verifications over the last 6 months</p></div>
+      {% if report %}<a class="btn-line export" href="{{ url_for('report_export') if has_ep('report_export') else '#' }}">{{ icon('download', 18) }} Export</a>{% endif %}
+    </header>
+
+    {% if report %}
+      {% set allv = report.approved + report.rejected + report.verified %}
+      {% set top = 4 if (allv|max) <= 4 else (((allv|max) / 2)|round(0, 'ceil')|int * 2) %}
+      <div class="report-body">
+        <div class="chart-wrap">
+          <ul class="legend">
+            <li><i class="d-green"></i>Events approved</li>
+            <li><i class="d-red"></i>Events rejected</li>
+            <li><i class="d-blue"></i>Junk shops verified</li>
+          </ul>
+          <div class="chart" role="img" aria-label="Bar chart of approvals and verifications by month">
+            <div class="grid-lines">
+              <span style="bottom:100%"><em>{{ top }}</em></span>
+              <span style="bottom:50%"><em>{{ (top / 2)|round|int }}</em></span>
+              <span style="bottom:0"><em>0</em></span>
+            </div>
+            <div class="cols">
+              {% for m in report.months %}
+                <div class="col">
+                  <div class="bars">
+                    <i class="b-green" style="height:{{ report.approved[loop.index0] / top * 100 }}%" title="{{ report.approved[loop.index0] }} approved"></i>
+                    <i class="b-red"   style="height:{{ report.rejected[loop.index0] / top * 100 }}%" title="{{ report.rejected[loop.index0] }} rejected"></i>
+                    <i class="b-blue"  style="height:{{ report.verified[loop.index0] / top * 100 }}%" title="{{ report.verified[loop.index0] }} verified"></i>
+                  </div>
+                  <span class="m">{{ m }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <aside class="month-panel">
+          <h3>{{ report.label }}</h3>
+          <ul>
+            <li><i class="d-green"></i><span>Events approved</span><b>{{ report.approved[-1] }}</b></li>
+            <li><i class="d-red"></i><span>Events rejected</span><b>{{ report.rejected[-1] }}</b></li>
+            <li><i class="d-blue"></i><span>Junk shops verified</span><b>{{ report.verified[-1] }}</b></li>
+          </ul>
+          <a class="btn-main wide" href="#">View detailed report {{ icon('chart', 18) }}</a>
+        </aside>
       </div>
-    {% endfor %}
-    {% for u in accounts %}
-      <div class="list-row">
-        <span><b>{{ u.org_name or u.name }}</b><br><span class="muted">{{ u.role_label }} · Submitted {{ u.created_at.strftime('%b %d') }}</span></span>
-        <a class="btn small line" href="{{ url_for('accounts') }}">Review</a>
-      </div>
-    {% endfor %}
-    {% if not events and not accounts %}<p class="muted" style="margin-bottom:0">All caught up. Nothing is waiting for you.</p>{% endif %}
-  </div>
+    {% else %}
+      <p class="empty report-empty">The report isn’t connected yet. It will show here once the server sends the monthly numbers.</p>
+    {% endif %}
+  </article>
+</section>
 
-  <div class="card narrow">
-    <h2 style="margin-bottom:6px">Upcoming collections</h2>
-    {% for when, s in upcoming %}
-      <div class="list-row" style="justify-content:flex-start">
-        <span class="day">{{ when.strftime('%d') }}<small>{{ when.strftime('%b') }}</small></span>
-        <span style="flex:1"><b>{{ s.barangay.name }}</b><br><span class="muted">{{ s.weekday_name }}{% if s.time_note %} · {{ s.time_note }}{% endif %}</span></span>
-        {% if s.status != 'on_schedule' %}<span class="badge wait">{{ s.status_label }}</span>{% endif %}
-      </div>
-    {% else %}<p class="muted" style="margin-bottom:0">No schedules posted yet.</p>{% endfor %}
-  </div>
-</div>
+<!-- ================= How it works ================= -->
+<h2 class="how-title">How it works</h2>
+<section class="how">
+  <article class="step"><span class="n">1</span><div><b>Post schedules</b><small>Residents get a reminder for their barangay.</small></div></article>
+  <i class="join">{{ icon('arrow', 14) }}</i>
+  <article class="step"><span class="n">2</span><div><b>Review requests</b><small>Approve or reject Organization events and junk shop permits.</small></div></article>
+  <i class="join">{{ icon('arrow', 14) }}</i>
+  <article class="step"><span class="n">3</span><div><b>Residents stay informed</b><small>Approved events are shared with residents as invitations.</small></div></article>
+</section>
 
-<div>
-  <h2 style="font-size:18px;margin-bottom:12px">How it works</h2>
-  <div class="stats">
-    <div class="stat"><h2>1 · Post schedules</h2><span>Copy each barangay's pickup days from the official CENRO memo.</span></div>
-    <div class="stat"><h2>2 · Review requests</h2><span>Approve clean-up events and verify junk shop permits.</span></div>
-    <div class="stat"><h2>3 · Residents stay informed</h2><span>Residents see their schedule, delays and approved events.</span></div>
-  </div>
-</div>
+<p class="footnote">{{ icon('info', 16) }} CENRO collects residual waste only. Recyclables are handled by Organizations, junk shops and residents.</p>
+
 {% endblock %}

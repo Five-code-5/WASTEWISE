@@ -1,0 +1,154 @@
+{% extends "app_base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='org-dashboard.css') }}">
+
+{% macro trend(color, flat=false) %}
+<svg class="spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">
+  {% if flat %}
+  <path d="M0 22 L100 22 L100 28 L0 28 Z" fill="{{ color }}" opacity=".14"/>
+  <path d="M0 22 L100 22" fill="none" stroke="{{ color }}" stroke-width="2" stroke-linecap="round"/>
+  {% else %}
+  <path d="M0 20 L25 17 L50 18 L75 11 L100 8 L100 28 L0 28 Z" fill="{{ color }}" opacity=".14"/>
+  <path d="M0 20 L25 17 L50 18 L75 11 L100 8" fill="none" stroke="{{ color }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  {% endif %}
+</svg>
+{% endmacro %}
+
+{% macro badge(status) %}
+  {% if status == 'approved' %}<span class="ev-pill ev-pill-ok">Approved</span>
+  {% else %}<span class="ev-pill ev-pill-wait">Pending</span>{% endif %}
+{% endmacro %}
+
+<div class="org-home">
+
+  <section class="hero">
+    <svg class="hero-leaf" viewBox="93 149 52 52" fill="none" aria-hidden="true">
+      <path d="M97 196.5C95.8 171.9 111.4 155.7 140.5 153C140.5 181.8 124.3 196.8 99.7 196.5" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" stroke="#2FA95F"/>
+      <path d="M97 196.5C106 183.9 115.6 174.9 128.5 168" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" stroke="#2FA95F"/>
+    </svg>
+    <div class="hero-text">
+      <h1>Welcome back, {{ g.user.org_name or g.user.name }}!</h1>
+      <p>Create clean-up events and see who is interested.</p>
+    </div>
+    <a class="hero-btn" href="{{ url_for('create_event') }}">Create event <span aria-hidden="true">+</span></a>
+    <svg class="hero-scene" viewBox="760 100 632 150" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ow-g5" x1="760" y1="208" x2="760" y2="250" gradientUnits="userSpaceOnUse"><stop stop-color="#F3E48C"/><stop offset="1" stop-color="#E8D160"/></linearGradient>
+        <linearGradient id="ow-g6" x1="840" y1="230" x2="840" y2="250" gradientUnits="userSpaceOnUse"><stop stop-color="#E9C43C"/><stop offset="1" stop-color="#C99A14"/></linearGradient>
+      </defs>
+      <path d="M997 206H963C961.343 206 960 207.343 960 209V247C960 248.657 961.343 250 963 250H997C998.657 250 1000 248.657 1000 247V209C1000 207.343 998.657 206 997 206Z" fill="#E9D585"/>
+      <path d="M1053 190H1007C1005.34 190 1004 191.343 1004 193V247C1004 248.657 1005.34 250 1007 250H1053C1054.66 250 1056 248.657 1056 247V193C1056 191.343 1054.66 190 1053 190Z" fill="#ECD993"/>
+      <path d="M1095 204H1065C1063.34 204 1062 205.343 1062 207V247C1062 248.657 1063.34 250 1065 250H1095C1096.66 250 1098 248.657 1098 247V207C1098 205.343 1096.66 204 1095 204Z" fill="#E9D585"/>
+      <path d="M1151 184H1107C1105.34 184 1104 185.343 1104 187V247C1104 248.657 1105.34 250 1107 250H1151C1152.66 250 1154 248.657 1154 247V187C1154 185.343 1152.66 184 1151 184Z" fill="#ECD993"/>
+      <path d="M1201 198H1163C1161.34 198 1160 199.343 1160 201V247C1160 248.657 1161.34 250 1163 250H1201C1202.66 250 1204 248.657 1204 247V201C1204 199.343 1202.66 198 1201 198Z" fill="#E9D585"/>
+      <path d="M760 250C900 206 1040 240 1180 222C1280 210 1340 216 1392 208V250H760Z" fill="url(#ow-g5)"/>
+      <path d="M840 250C980 228 1100 248 1240 236C1310 230 1360 232 1392 230V250H840Z" fill="url(#ow-g6)"/>
+      <path d="M860.8 230.8H859.2C858.758 230.8 858.4 231.158 858.4 231.6V242C858.4 242.442 858.758 242.8 859.2 242.8H860.8C861.242 242.8 861.6 242.442 861.6 242V231.6C861.6 231.158 861.242 230.8 860.8 230.8Z" fill="#8A5A3A"/>
+      <path d="M852.8 233.2C856.776 233.2 860 229.976 860 226C860 222.024 856.776 218.8 852.8 218.8C848.824 218.8 845.6 222.024 845.6 226C845.6 229.976 848.824 233.2 852.8 233.2Z" fill="#8D9A1F"/>
+      <path d="M867.2 233.2C871.176 233.2 874.4 229.976 874.4 226C874.4 222.024 871.176 218.8 867.2 218.8C863.224 218.8 860 222.024 860 226C860 229.976 863.224 233.2 867.2 233.2Z" fill="#8D9A1F"/>
+      <path d="M860 230C865.744 230 870.4 225.344 870.4 219.6C870.4 213.856 865.744 209.2 860 209.2C854.256 209.2 849.6 213.856 849.6 219.6C849.6 225.344 854.256 230 860 230Z" fill="#A8B72E"/>
+      <path d="M930.7 234.2H929.3C928.913 234.2 928.6 234.513 928.6 234.9V244C928.6 244.387 928.913 244.7 929.3 244.7H930.7C931.087 244.7 931.4 244.387 931.4 244V234.9C931.4 234.513 931.087 234.2 930.7 234.2Z" fill="#8A5A3A"/>
+      <path d="M923.7 236.3C927.179 236.3 930 233.479 930 230C930 226.521 927.179 223.7 923.7 223.7C920.221 223.7 917.4 226.521 917.4 230C917.4 233.479 920.221 236.3 923.7 236.3Z" fill="#8D9A1F"/>
+      <path d="M936.3 236.3C939.779 236.3 942.6 233.479 942.6 230C942.6 226.521 939.779 223.7 936.3 223.7C932.821 223.7 930 226.521 930 230C930 233.479 932.821 236.3 936.3 236.3Z" fill="#8D9A1F"/>
+      <path d="M930 233.5C935.026 233.5 939.1 229.426 939.1 224.4C939.1 219.374 935.026 215.3 930 215.3C924.974 215.3 920.9 219.374 920.9 224.4C920.9 229.426 924.974 233.5 930 233.5Z" fill="#A8B72E"/>
+      <path d="M1230.8 228.8H1229.2C1228.76 228.8 1228.4 229.158 1228.4 229.6V240C1228.4 240.442 1228.76 240.8 1229.2 240.8H1230.8C1231.24 240.8 1231.6 240.442 1231.6 240V229.6C1231.6 229.158 1231.24 228.8 1230.8 228.8Z" fill="#8A5A3A"/>
+      <path d="M1222.8 231.2C1226.78 231.2 1230 227.976 1230 224C1230 220.024 1226.78 216.8 1222.8 216.8C1218.82 216.8 1215.6 220.024 1215.6 224C1215.6 227.976 1218.82 231.2 1222.8 231.2Z" fill="#8D9A1F"/>
+      <path d="M1237.2 231.2C1241.18 231.2 1244.4 227.976 1244.4 224C1244.4 220.024 1241.18 216.8 1237.2 216.8C1233.22 216.8 1230 220.024 1230 224C1230 227.976 1233.22 231.2 1237.2 231.2Z" fill="#8D9A1F"/>
+      <path d="M1230 228C1235.74 228 1240.4 223.344 1240.4 217.6C1240.4 211.856 1235.74 207.2 1230 207.2C1224.26 207.2 1219.6 211.856 1219.6 217.6C1219.6 223.344 1224.26 228 1230 228Z" fill="#A8B72E"/>
+    </svg>
+    <svg class="hero-badge" viewBox="1256 115 120 120" fill="none" aria-hidden="true">
+      <path d="M1316 233C1348.03 233 1374 207.033 1374 175C1374 142.967 1348.03 117 1316 117C1283.97 117 1258 142.967 1258 175C1258 207.033 1283.97 233 1316 233Z" fill="white" stroke-width="2" stroke="#ECD993"/>
+      <path d="M1321.2 154L1335.2 178.3" stroke-width="8" stroke-linecap="round" stroke="#A86F00"/>
+      <path d="M1341.2 188.7L1325.9 183.7L1344.6 172.9L1341.2 188.7Z" fill="#A86F00"/>
+      <path d="M1331.6 190H1303.5" stroke-width="8" stroke-linecap="round" stroke="#A86F00"/>
+      <path d="M1291.5 190L1303.5 179.2V200.8L1291.5 190Z" fill="#A86F00"/>
+      <path d="M1295.2 181L1309.2 156.7" stroke-width="8" stroke-linecap="round" stroke="#A86F00"/>
+      <path d="M1315.2 146.3L1318.6 162.1L1299.9 151.3L1315.2 146.3Z" fill="#A86F00"/>
+    </svg>
+  </section>
+
+  <section class="stat-row" aria-label="Summary">
+    <div class="stat-card">
+      <span class="stat-icon" style="background:#E3A50C">
+        <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+      </span>
+      <div class="stat-body">
+        <span class="stat-delta" style="color:#C98A00">+{{ deltas.upcoming }} this month</span>
+        <b>{{ stats.upcoming }}</b>{{ trend('#E3A50C', stats.upcoming == 0) }}
+        <strong>Upcoming events</strong><small>Approved and scheduled</small>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon" style="background:#E8751A">
+        <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="m9 13 2 2 4-4"/></svg>
+      </span>
+      <div class="stat-body">
+        <span class="stat-delta" style="color:#E8751A">{{ deltas.pending }} new</span>
+        <b>{{ stats.pending }}</b>{{ trend('#E8751A', stats.pending == 0) }}
+        <strong>Pending approval</strong><small>Waiting for CENRO</small>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon" style="background:#2F7FC1">
+        <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.8-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.5 0 4 2 4 5"/></svg>
+      </span>
+      <div class="stat-body">
+        <span class="stat-delta" style="color:#2F7FC1">+{{ deltas.interested }} this week</span>
+        <b>{{ stats.interested }}</b>{{ trend('#2F7FC1', stats.interested == 0) }}
+        <strong>Interested residents</strong><small>Across all events</small>
+      </div>
+    </div>
+  </section>
+
+  <div class="main-grid">
+    <section class="panel">
+      <header><h2>Upcoming events</h2><a href="{{ url_for('my_events') }}">See all</a></header>
+      {% for e in upcoming %}
+      <div class="event-row">
+        <span class="date-chip">{{ e.event_date.day }}<small>{{ e.event_date.strftime('%b') | upper }}</small></span>
+        <span class="event-main">
+          <b>{{ e.title }}</b>
+          <small>{{ e.event_date.strftime('%a, %b') }} {{ e.event_date.day }}{% if e.time_note %} · {{ e.time_note }}{% endif %} · {{ e.barangay.name if e.barangay else 'Whole city' }}</small>
+        </span>
+        {{ badge(e.status) }}
+        <span class="interest">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.8-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.5 0 4 2 4 5"/></svg>
+          {{ counts.get(e.id, 0) }} interested
+        </span>
+      </div>
+      {% else %}
+      <p class="org-empty">No upcoming events. <a href="{{ url_for('create_event') }}">Create one</a>.</p>
+      {% endfor %}
+    </section>
+
+    <section class="panel" id="notifications">
+      <header><h2>Notifications</h2></header>
+      {% for n in notifications %}
+      <div class="note-row">
+        <span class="note-icon note-{{ n.kind }}" aria-hidden="true">
+          {% if n.kind == 'approved' %}<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>
+          {% elif n.kind == 'interest' %}<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.8-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.5 0 4 2 4 5"/></svg>
+          {% else %}<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v5M12 16v.5"/></svg>{% endif %}
+        </span>
+        <span><b>{{ n.title }}</b><small>{{ n.text }}{% if n.when %} · {{ n.when }}{% endif %}</small></span>
+      </div>
+      {% else %}
+      <p class="org-empty">No notifications yet.</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <h2 class="how-title">How it works</h2>
+  <section class="how">
+    <div class="step"><span class="step-no">1</span><span><b>Create an event</b><small>Add the date, venue and details.</small></span></div>
+    <span class="step-arrow" aria-hidden="true">&rarr;</span>
+    <div class="step"><span class="step-no">2</span><span><b>CENRO reviews it</b><small>CENRO approves, rejects or asks for changes.</small></span></div>
+    <span class="step-arrow" aria-hidden="true">&rarr;</span>
+    <div class="step"><span class="step-no">3</span><span><b>Residents get an invitation</b><small>Approved events are shared with residents. Joining is optional.</small></span></div>
+  </section>
+  <p class="fine"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/></svg>Events are invitations. Residents join only if they would like to.</p>
+</div>
+
+{% include "_org_footer.html" %}
+{% endblock %}

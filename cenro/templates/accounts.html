@@ -1,94 +1,184 @@
-{% extends "app_base.html" %}
+{#- Accounts.  Save as  cenro/templates/accounts.html  (replaces the old one) -#}
+{% extends "cenro_base.html" %}
+{% from "cenro_icons.html" import icon %}
 {% block title %}Accounts{% endblock %}
+
 {% block content %}
-<div>
-  <h1>Account management</h1>
-  <p class="sub">Approve registrations from Youth Dep. / partners and junk shops, or create accounts yourself. Residents register on their own ({{ resident_count }} so far).</p>
+
+<div class="sch-head">
+  <div>
+    <h1>Accounts</h1>
+    <p>Verify junk shops and create Organization accounts.</p>
+  </div>
 </div>
 
-{% if pending %}
-<div class="card flush">
-  <div class="card-head"><h2>Waiting for approval ({{ pending|length }})</h2></div>
-  <div class="scroll"><table>
-    <thead><tr><th>Who</th><th>Role</th><th>Barangay and address</th><th>Business permit</th><th></th></tr></thead>
-    <tbody>
-    {% for u in pending %}
-      <tr>
-        <td><b>{{ u.org_name }}</b><br><span class="muted">{{ u.name }} · {{ u.username }} · {{ u.email }}{% if u.phone %} · {{ u.phone }}{% endif %}</span></td>
-        <td>{{ u.role_label }}{% if u.approval == 'rejected' %}<br><span class="badge bad">Rejected</span>{% endif %}</td>
-        <td>{{ u.barangay.name if u.barangay else '-' }}{% if u.address %}<br><span class="muted">{{ u.address }}</span>{% endif %}</td>
-        <td>
-          {% if u.role == 'junkshop' %}
-            {% set state = u.permit_state(today) %}
-            {{ u.permit_no or '-' }}{% if u.permit_expiry %}<br><span class="muted">expires {{ u.permit_expiry.strftime('%b %d, %Y') }}</span>{% endif %}<br>
-            <span class="badge {{ '' if state == 'valid' else 'bad' }}">{{ state|capitalize }}</span>
-          {% else %}-{% endif %}
-        </td>
-        <td>
-          <form method="post" action="{{ url_for('review_account', user_id=u.id) }}">
-            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-            <div class="row">
-              <button class="btn small" name="action" value="approve" type="submit">Approve</button>
-              {% if u.approval == 'pending' %}<button class="btn small danger" name="action" value="reject" type="submit">Reject</button>{% endif %}
-            </div>
-          </form>
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody></table></div>
+{% if created %}
+<div class="ac-created" role="status">
+  <div class="msg"><b>Account created for {{ created.label }}</b><span>Share these sign-in details now. The password is shown only this once.</span></div>
+  <dl>
+    <div><dt>Email</dt><dd>{{ created.email }}</dd></div>
+    <div><dt>Temporary password</dt><dd><code id="new-pw">{{ created.password }}</code></dd></div>
+  </dl>
+  <button class="btn-out" type="button" id="copy-pw">Copy password</button>
 </div>
 {% endif %}
 
-<div class="row">
-  <a class="btn pill {{ '' if show == 'all' else 'line' }}" href="{{ url_for('accounts') }}">All</a>
-  {% for key, label in creatable %}
-    <a class="btn pill {{ '' if show == key else 'line' }}" href="{{ url_for('accounts', role=key) }}">{{ label }}</a>
-  {% endfor %}
-</div>
+<div class="ac-grid">
 
-<div class="grid2">
-  <div class="card flush wide">
-    <div class="card-head"><h2>Accounts</h2></div>
-    {% if rows %}
-    <div class="scroll"><table>
-      <thead><tr><th>Organization / shop</th><th>Role</th><th>Barangay</th><th>Status</th><th></th></tr></thead>
-      <tbody>
-      {% for u in rows %}
-        <tr>
-          <td><b>{{ u.org_name }}</b><br><span class="muted">{{ u.name }} · {{ u.username or '-' }} · {{ u.email }}</span></td>
-          <td>{{ u.role_label }}</td>
-          <td>{{ u.barangay.name if u.barangay else '-' }}</td>
-          <td>{% if u.is_active %}<span class="badge">Active</span>{% else %}<span class="badge wait">Disabled</span>{% endif %}</td>
-          <td>
-            <form method="post" action="{{ url_for('toggle_account', user_id=u.id) }}">
+  <!-- ===== Verification ===== -->
+  <section class="card ac-verify" aria-label="Verification">
+    <header class="ac-h">
+      <h2>{{ 'Junk shop verification' if not pending or pending|selectattr('role', 'equalto', 'junkshop')|list|length == pending|length else 'Account verification' }}</h2>
+      {% if pending %}<em class="pill-s yellow big">{{ pending|length }} pending</em>{% endif %}
+    </header>
+
+    <div class="ac-list">
+      {% for u in pending %}
+        {% set shop = u.role == 'junkshop' %}
+        {% set state = u.permit_state(today) if shop else 'valid' %}
+        <div class="ac-row">
+          <span class="ac-ic {{ 'shop' if shop else 'org' }}">{{ icon('store' if shop else 'users', 40) }}</span>
+          <div class="ac-main">
+            <b>{{ u.org_name or u.name }}</b>
+            <small>{{ u.name }}{% if not shop %} · Organization{% endif %} · Submitted {{ u.created_at.strftime('%b') }} {{ u.created_at.day }}</small>
+            {% if shop %}
+              <small class="permit">{{ icon('doc', 15) }} Permit no. {{ u.permit_no or '—' }}
+                {%- if u.id in has_doc %} · <a href="{{ url_for('account_permit', user_id=u.id) }}" target="_blank" rel="noopener">View document</a>{% else %} · No document{% endif %}</small>
+            {% endif %}
+          </div>
+          <div class="ac-side">
+            <span class="ac-badges">
+              {% if state != 'valid' %}<em class="pill-s red"><i></i>{{ 'Permit expired' if state == 'expired' else 'No permit' }}</em>{% endif %}
+              {% if u.approval == 'rejected' %}<em class="pill-s red"><i></i>Rejected</em>{% else %}<em class="pill-s yellow"><i></i>Pending</em>{% endif %}
+            </span>
+            <form class="ac-btns" method="post" action="{{ url_for('review_account', user_id=u.id) }}">
               <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-              <button class="btn small line" type="submit">{{ 'Disable' if u.is_active else 'Enable' }}</button>
+              {% if u.approval == 'pending' %}<button class="btn-out red sm" name="action" value="reject" type="submit"
+                      onclick="return confirm('Reject {{ (u.org_name or u.name)|replace("'", "") }}?')">Reject</button>{% endif %}
+              <button class="btn-solid sm" name="action" value="approve" type="submit">Approve</button>
             </form>
-          </td>
-        </tr>
+          </div>
+        </div>
+      {% else %}
+        <p class="empty ac-empty">Nothing is waiting for verification.</p>
       {% endfor %}
-      </tbody></table></div>
-    {% else %}<div class="empty">No approved accounts yet.</div>{% endif %}
-  </div>
+    </div>
+  </section>
 
-  <div class="card narrow">
-    <h2 style="margin-bottom:16px">New account</h2>
-    <form method="post">
+  <!-- ===== Create account ===== -->
+  <section class="card ac-create" data-tab="{{ tab }}" aria-labelledby="create-title">
+    <h2 id="create-title">{{ 'Create CENRO account' if tab == 'cenro' else 'Create Organization account' }}</h2>
+
+    <div class="ac-tabs" role="tablist" aria-label="Account type">
+      <button type="button" role="tab" data-tab="org"   aria-selected="{{ 'true' if tab != 'cenro' else 'false' }}">Organization</button>
+      <button type="button" role="tab" data-tab="cenro" aria-selected="{{ 'true' if tab == 'cenro' else 'false' }}">CENRO</button>
+    </div>
+
+    <!-- Organization -->
+    <form id="f-org" class="ac-form" method="post" action="{{ url_for('accounts') }}">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <div class="field"><label for="role">Role</label>
-        <select id="role" name="role" required>
-          {% for key, label in creatable %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
-        </select></div>
-      <div class="field"><label for="org_name">Organization or shop name</label><input id="org_name" name="org_name" required></div>
-      <div class="field"><label for="name">Contact person</label><input id="name" name="name" required></div>
-      <div class="field"><label for="username">Username (for sign in)</label><input id="username" name="username" required minlength="3" maxlength="30" pattern="[a-z0-9._-]+" title="Lowercase letters, numbers, dots, dashes or underscores"></div>
-      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required></div>
-      <div class="field"><label for="phone">Phone (optional)</label><input id="phone" name="phone"></div>
-      <div class="field"><label for="barangay_id">Barangay (required for junk shops)</label>
-        <select id="barangay_id" name="barangay_id"><option value="">None</option>{% for b in barangays %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></div>
-      <div class="field"><label for="password">Temporary password (8+ characters)</label><input id="password" name="password" type="password" minlength="8" required></div>
-      <button class="btn block" type="submit">Create account</button>
+      <input type="hidden" name="account_type" value="org">
+      <label for="o-name">Organization name</label>
+      <input id="o-name" name="org_name" placeholder="Enter organization name" value="{{ form.get('org_name', '') if tab != 'cenro' else '' }}" required>
+      {% if has_org_type %}
+        <label for="o-type">Organization type</label>
+        <div class="sel"><select id="o-type" name="org_type" required>
+          <option value="" disabled hidden {{ 'selected' if not form.get('org_type') }}>Select type</option>
+          {% for t in org_types %}<option {{ 'selected' if form.get('org_type') == t }}>{{ t }}</option>{% endfor %}
+        </select>{{ icon('chevron', 18) }}</div>
+      {% endif %}
+      <label for="o-contact">Contact person</label>
+      <input id="o-contact" name="name" placeholder="Full name" value="{{ form.get('name', '') if tab != 'cenro' else '' }}" required>
+      <label for="o-phone">Contact number</label>
+      <input id="o-phone" name="phone" type="tel" placeholder="09XX XXX XXXX" value="{{ form.get('phone', '') if tab != 'cenro' else '' }}">
+      <label for="o-email">Email</label>
+      <input id="o-email" name="email" type="email" placeholder="email@example.com" value="{{ form.get('email', '') if tab != 'cenro' else '' }}" required>
+      <div class="ac-info">{{ icon('info', 20) }}<span><b>A temporary password is generated.</b><small>You will see it once, right after you create the account.</small></span></div>
+      <button class="btn-main" type="submit">Create account {{ icon('plus', 18) }}</button>
     </form>
-  </div>
+
+    <!-- CENRO -->
+    <form id="f-cenro" class="ac-form" method="post" action="{{ url_for('accounts') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="account_type" value="cenro">
+      <label for="c-name">Full name</label>
+      <input id="c-name" name="name" placeholder="Enter full name" value="{{ form.get('name', '') if tab == 'cenro' else '' }}" required>
+      <label for="c-pos">Position / designation</label>
+      <input id="c-pos" name="position" placeholder="e.g. Environmental Officer" value="{{ form.get('position', '') }}">
+      <label for="c-phone">Contact number</label>
+      <input id="c-phone" name="phone" type="tel" placeholder="09XX XXX XXXX" value="{{ form.get('phone', '') if tab == 'cenro' else '' }}">
+      <label for="c-email">Email</label>
+      <input id="c-email" name="email" type="email" placeholder="email@example.com" value="{{ form.get('email', '') if tab == 'cenro' else '' }}" required>
+      <div class="ac-info gap">{{ icon('info', 20) }}<span><b>A temporary password is generated.</b><small>You will see it once, right after you create the account.</small></span></div>
+      <button class="btn-main" type="submit">Create CENRO account {{ icon('plus', 18) }}</button>
+    </form>
+  </section>
+
+  <!-- ===== Accounts list ===== -->
+  <section class="card ac-people" aria-label="Accounts">
+    <header class="ac-h">
+      <h2>{{ {'org': 'Organization accounts', 'shop': 'Junk shop accounts', 'cenro': 'CENRO accounts'}[show] }}</h2>
+      <div class="ac-filter" role="group" aria-label="Show">
+        <a class="{{ 'on' if show == 'org' }}" href="{{ url_for('accounts', show='org') }}">Organizations</a>
+        <a class="{{ 'on' if show == 'shop' }}" href="{{ url_for('accounts', show='shop') }}">Junk shops</a>
+        <a class="{{ 'on' if show == 'cenro' }}" href="{{ url_for('accounts', show='cenro') }}">CENRO</a>
+      </div>
+      <em class="pill-s green big">{{ rows|selectattr('is_active')|list|length }} active</em>
+    </header>
+    <div class="ac-people-list">
+      {% for u in rows %}
+        <div class="ac-person">
+          <span class="avatar-i">{{ initials(u.org_name if show != 'cenro' and u.org_name else u.name) }}</span>
+          <span class="ac-main"><b>{{ (u.org_name or u.name) if show != 'cenro' else u.name }}</b>
+            <small>{% if show == 'cenro' %}{{ u.org_name or 'CENRO officer' }}{% else %}{{ u.name }}{% endif %} · Created {{ u.created_at.strftime('%b') }} {{ u.created_at.day }}</small></span>
+          <form method="post" action="{{ url_for('toggle_account', user_id=u.id) }}"
+                onsubmit="return confirm('{{ 'Disable' if u.is_active else 'Enable' }} this account?')">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <input type="hidden" name="show" value="{{ show }}">
+            <button class="state {{ 'on' if u.is_active }}" type="submit" title="{{ 'Click to disable' if u.is_active else 'Click to enable' }}"><i></i>{{ 'Active' if u.is_active else 'Disabled' }}</button>
+          </form>
+        </div>
+      {% else %}
+        <p class="empty">No accounts here yet.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- ===== How it works ===== -->
+  <section class="card ac-how" aria-label="How accounts work">
+    <h2>{{ icon('info', 22) }} How accounts work</h2>
+    <ul>
+      <li>Organizations only log in. CENRO creates their accounts.</li>
+      <li>Junk shops register themselves. CENRO verifies the permit.</li>
+      <li>Listings show to residents only after verification.</li>
+    </ul>
+  </section>
 </div>
+
+<script>
+(function () {
+  // switch between the Organization and CENRO forms
+  var card = document.querySelector('.ac-create');
+  var title = document.getElementById('create-title');
+  var tabs = card.querySelectorAll('.ac-tabs button');
+  function show(tab) {
+    card.dataset.tab = tab;
+    title.textContent = tab === 'cenro' ? 'Create CENRO account' : 'Create Organization account';
+    tabs.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
+    try { var u = new URL(location.href); u.searchParams.set('tab', tab); history.replaceState(null, '', u); } catch (e) {}
+  }
+  tabs.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.tab); }); });
+
+  // copy the temporary password
+  var copy = document.getElementById('copy-pw');
+  if (copy) copy.addEventListener('click', function () {
+    var pw = document.getElementById('new-pw').textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(pw) : Promise.reject()).then(
+      function () { copy.textContent = 'Copied'; },
+      function () { var r = document.createRange(); r.selectNodeContents(document.getElementById('new-pw'));
+                    var s = getSelection(); s.removeAllRanges(); s.addRange(r); copy.textContent = 'Press Ctrl+C'; });
+  });
+})();
+</script>
+
 {% endblock %}

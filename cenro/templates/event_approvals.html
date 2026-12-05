@@ -1,57 +1,111 @@
-{% extends "app_base.html" %}
+{#- Event approvals.  Save as  cenro/templates/event_approvals.html  (replaces the old one) -#}
+{% extends "cenro_base.html" %}
+{% from "cenro_icons.html" import icon %}
 {% block title %}Event approvals{% endblock %}
+
+{#- little status badge used in the list and in the details -#}
+{% macro pill(e) -%}
+  {%- if e.status == 'approved' %}<em class="pill-s green"><i></i>Approved</em>
+  {%- elif e.status == 'rejected' %}<em class="pill-s red"><i></i>Not approved</em>
+  {%- elif e.review_note %}<em class="pill-s blue"><i></i>Changes requested</em>
+  {%- else %}<em class="pill-s yellow"><i></i>Pending</em>{% endif -%}
+{%- endmacro %}
+
 {% block content %}
-<div>
-  <h1>Event approvals</h1>
-  <p class="sub">Review clean-up events proposed by Youth Dep. and partner organizations. Approved events become visible to residents.</p>
-</div>
 
-<div class="row">
-  {% for s, label in (('pending','Waiting'),('approved','Approved'),('rejected','Rejected')) %}
-    <a class="btn pill {{ '' if status == s else 'line' }}" href="{{ url_for('event_approvals', status=s) }}">{{ label }} ({{ counts[s] }})</a>
-  {% endfor %}
-</div>
-
-<div class="grid2">
-  <div class="card flush wide">
-    <div class="card-head"><h2>Events</h2></div>
-    {% for e in rows %}
-      <a class="pick {{ 'sel' if selected and selected.id == e.id }}" href="{{ url_for('event_approvals', status=status, id=e.id) }}">
-        <b>{{ e.title }}</b><br>
-        <span class="muted">{{ e.proposer.org_name or e.proposer.name }} · {{ e.event_date.strftime('%b %d, %Y') }}</span>
-      </a>
-    {% else %}
-      <div class="empty">Nothing here.</div>
-    {% endfor %}
+<div class="sch-head">
+  <div>
+    <h1>Event approvals</h1>
+    <p>Review each Organization event before it is shared with residents.</p>
   </div>
+</div>
 
-  <div class="card narrow">
+<div class="chips ea-chips" role="group" aria-label="Show events">
+  <a class="chip {{ 'on' if status == 'pending' }}" href="{{ url_for('event_approvals', status='pending') }}">Pending ({{ counts.pending }})</a>
+  <a class="chip {{ 'on' if status == 'approved' }}" href="{{ url_for('event_approvals', status='approved') }}">Approved</a>
+  <a class="chip {{ 'on' if status == 'rejected' }}" href="{{ url_for('event_approvals', status='rejected') }}">Rejected</a>
+  <a class="chip {{ 'on' if status == 'all' }}" href="{{ url_for('event_approvals', status='all') }}">All</a>
+</div>
+
+{% set noun = {'pending': 'pending', 'approved': 'approved', 'rejected': 'rejected', 'all': ''}[status] %}
+
+<div class="ea-grid">
+
+  <!-- ===== Left: the list ===== -->
+  <section class="card ea-list-card" aria-label="Events">
+    <h2>
+      {%- if status == 'pending' %}{{ rows|length }} event{{ '' if rows|length == 1 else 's' }} waiting for review
+      {%- elif status == 'approved' %}{{ rows|length }} approved event{{ '' if rows|length == 1 else 's' }}
+      {%- elif status == 'rejected' %}{{ rows|length }} event{{ '' if rows|length == 1 else 's' }} not approved
+      {%- else %}{{ rows|length }} event{{ '' if rows|length == 1 else 's' }}{% endif -%}
+    </h2>
+
+    <div class="ev-list">
+      {% for e in rows %}
+        {% set art = ['green', 'tan', 'river'][e.id % 3] %}
+        <a class="ev-item {{ 'sel' if selected and selected.id == e.id }}" href="{{ url_for('event_approvals', status=status, id=e.id) }}">
+          <img class="thumb" src="{{ url_for('static', filename='img/event-thumb-' ~ art ~ '.svg') }}" alt="" width="110" height="80">
+          <span class="ev-text">
+            <b>{{ e.title }}</b>
+            <small class="org">{{ e.proposer.org_name or e.proposer.name }}</small>
+            <small class="when">{{ icon('calendar', 15) }} {{ e.event_date.strftime('%a, %b') }} {{ e.event_date.day }} · {{ e.barangay.name if e.barangay else 'Whole city' }}</small>
+            <small class="sub">Submitted {{ e.created_at.strftime('%b') }} {{ e.created_at.day }}</small>
+          </span>
+          <span class="ev-pill">{{ pill(e) }}</span>
+        </a>
+      {% else %}
+        <p class="empty ea-empty">Nothing here.</p>
+      {% endfor %}
+    </div>
+
+    <div class="ea-foot">Showing {{ rows|length }} of {{ rows|length }}{{ ' ' ~ noun if noun }} event{{ '' if rows|length == 1 else 's' }}</div>
+  </section>
+
+  <!-- ===== Right: details ===== -->
+  <section class="card ea-detail" aria-label="Event details">
     {% if selected %}
-      <h2>{{ selected.title }}</h2>
-      <p style="margin:8px 0 0"><span class="badge {{ '' if selected.status == 'approved' else ('bad' if selected.status == 'rejected' else 'wait') }}">{{ selected.status_label }}</span></p>
-      <dl class="detail">
-        <dt>Proposed by</dt><dd>{{ selected.proposer.org_name or selected.proposer.name }}</dd>
-        <dt>When</dt><dd>{{ selected.event_date.strftime('%A, %B %d, %Y') }}{% if selected.time_note %} · {{ selected.time_note }}{% endif %}</dd>
-        <dt>Where</dt><dd>{{ selected.place }}{% if selected.barangay %} · {{ selected.barangay.name }}{% else %} · Whole city{% endif %}</dd>
-        {% if selected.description %}<dt>About</dt><dd style="white-space:pre-wrap">{{ selected.description }}</dd>{% endif %}
-        {% if selected.review_note %}<dt>CENRO note</dt><dd>{{ selected.review_note }}</dd>{% endif %}
-      </dl>
+      <header class="ea-dh"><h2>Event details</h2>{{ pill(selected) }}</header>
+
+      <img class="ea-hero" src="{{ url_for('static', filename='img/event-hero.svg') }}" alt="" width="704" height="170">
+      <h3>{{ selected.title }}</h3>
+      <p class="posted">Posted by {{ selected.proposer.org_name or selected.proposer.name }} · Submitted {{ selected.created_at.strftime('%b') }} {{ selected.created_at.day }}</p>
+
+      <div class="tiles">
+        <div class="tile">{{ icon('calendar', 20) }}<span><small>Date and time</small><b>{{ selected.event_date.strftime('%a, %b') }} {{ selected.event_date.day }}{% if selected.time_note %} · {{ selected.time_note }}{% endif %}</b></span></div>
+        <div class="tile">{{ icon('pin', 20) }}<span><small>Venue</small><b>{{ selected.place }}</b></span></div>
+        <div class="tile">{{ icon('megaphone', 20) }}<span><small>Barangay</small><b>{{ selected.barangay.name if selected.barangay else 'Whole city' }}</b></span></div>
+      </div>
+
+      {% if selected.description %}
+        <h4>Details</h4>
+        <p class="about">{{ selected.description }}</p>
+      {% endif %}
+      {# only shown when the event has a "recyclables needed" value (your Event table has no such column yet) #}
+      {% if selected.recyclables %}
+        <p class="recy">{{ icon('leaf', 15) }} Recyclables needed: {{ selected.recyclables }}</p>
+      {% endif %}
 
       {% if selected.status == 'pending' %}
-      <form method="post" action="{{ url_for('review_event', event_id=selected.id) }}" style="margin-top:18px">
-        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-        <div class="field"><label for="note">Note to the organizer (required if you reject)</label>
-          <input id="note" name="note" maxlength="255"></div>
-        <div class="row">
-          <button class="btn" style="flex:1 1 120px" name="action" value="approve" type="submit">Approve</button>
-          <button class="btn danger" style="flex:1 1 120px" name="action" value="reject" type="submit">Reject</button>
-        </div>
-      </form>
+        <form method="post" action="{{ url_for('review_event', event_id=selected.id) }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="view" value="{{ status }}">
+          <label for="note">Note to Organization (optional)</label>
+          <textarea id="note" name="note" maxlength="255" placeholder="Add a note if you request changes or reject">{{ selected.review_note or '' }}</textarea>
+          <div class="ea-actions">
+            <button class="btn-out red" name="action" value="reject" type="submit">Reject</button>
+            <button class="btn-out" name="action" value="changes" type="submit">Request changes</button>
+            <button class="btn-main" name="action" value="approve" type="submit">Approve {{ icon('check', 18) }}</button>
+          </div>
+        </form>
+      {% elif selected.review_note %}
+        <h4>Note from CENRO</h4>
+        <p class="about">{{ selected.review_note }}</p>
       {% endif %}
     {% else %}
-      <h2>Select an event</h2>
-      <p class="muted" style="margin-bottom:0">Pick an event from the list to review it.</p>
+      <header class="ea-dh"><h2>Event details</h2></header>
+      <p class="empty">Pick an event from the list to review it.</p>
     {% endif %}
-  </div>
+  </section>
 </div>
+
 {% endblock %}
