@@ -1,13 +1,13 @@
 import secrets
 
-from flask import flash, g, redirect, render_template, request, url_for
+from flask import Response, abort, flash, g, redirect, render_template, request, url_for
 
 from shared.db import db
 from shared.models import CENRO, MATERIALS, Barangay, PictureNotice
-from shared.web import STATIC_DIR, login_required
+from shared.web import login_required
 
-UPLOAD_DIR = STATIC_DIR / "uploads"
-MAX_BYTES = 5 * 1024 * 1024   # 5 MB
+MAX_BYTES = 3 * 1024 * 1024  # 3 MB, because Vercel allows about 4.5 MB per request
+MIMES = {".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
 
 
 def image_ext(data):
@@ -22,11 +22,16 @@ def image_ext(data):
 
 
 def register_picture_notices(app):
-    app.config["MAX_CONTENT_LENGTH"] = MAX_BYTES + 1024 * 1024
-    try:
-        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    except OSError:
-        pass
+    app.config["MAX_CONTENT_LENGTH"] = MAX_BYTES + 400 * 1024
+
+    @app.get("/notice-photo/<int:notice_id>")
+    @login_required(roles=(CENRO,))
+    def notice_photo(notice_id):
+        notice = db.get_or_404(PictureNotice, notice_id)
+        if not notice.image_data:
+            abort(404)
+        return Response(notice.image_data, mimetype=notice.image_mime or "image/jpeg",
+                        headers={"Cache-Control": "private, max-age=86400"})
 
     @app.route("/picture-notices", methods=["GET", "POST"])
     @login_required(roles=(CENRO,))
@@ -47,7 +52,7 @@ def register_picture_notices(app):
             if not data:
                 problem = "Choose a photo."
             elif len(data) > MAX_BYTES:
-                problem = "The photo must be 5 MB or smaller."
+                problem = "The photo must be 3 MB or smaller."
             elif ext is None:
                 problem = "The photo must be a JPG, PNG or WebP image."
             elif not title:
@@ -58,12 +63,13 @@ def register_picture_notices(app):
             if problem:
                 flash(problem, "error")
             else:
-                name = secrets.token_hex(12) + ext
-                (UPLOAD_DIR / name).write_bytes(data)
                 db.session.add(PictureNotice(
                     title=title[:120], place=place[:160], note=note,
                     barangay_id=barangay.id if barangay else None,
-                    materials=",".join(materials), filename=name, created_by=g.user.id))
+                    materials=",".join(materials),
+                    filename=secrets.token_hex(12) + ext,
+                    image_data=data, image_mime=MIMES[ext],
+                    created_by=g.user.id))
                 db.session.commit()
                 flash("Notice posted. Junk shops can see it now.", "ok")
             return redirect(url_for("picture_notices"))
@@ -76,7 +82,6 @@ def register_picture_notices(app):
     @login_required(roles=(CENRO,))
     def delete_picture_notice(notice_id):
         notice = db.get_or_404(PictureNotice, notice_id)
-        (UPLOAD_DIR / notice.filename).unlink(missing_ok=True)
         db.session.delete(notice)
         db.session.commit()
         flash("Notice removed.", "ok")
