@@ -23,7 +23,10 @@ def image_ext(data):
 
 def register_picture_notices(app):
     app.config["MAX_CONTENT_LENGTH"] = MAX_BYTES + 1024 * 1024
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
 
     @app.route("/picture-notices", methods=["GET", "POST"])
     @login_required(roles=(CENRO,))
