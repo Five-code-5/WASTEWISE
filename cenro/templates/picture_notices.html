@@ -12,7 +12,7 @@
     <div class="cards">
       {% for n in rows %}
       <div class="card ev">
-        <img class="photo" src="{{ url_for('static', filename='uploads/' ~ n.filename) }}" alt="{{ n.title }}">
+        <img class="photo" src="{{ url_for('notice_photo', notice_id=n.id) }}" alt="{{ n.title }}">
         <h2>{{ n.title }}</h2>
         <div class="meta">{{ n.place }} · {{ n.barangay.name if n.barangay else 'Whole city' }} · {{ n.created_at.strftime('%b %d') }}</div>
         {% if n.materials_list %}<div class="chips">{% for m in n.materials_list %}<span class="badge">{{ m }}</span>{% endfor %}</div>{% endif %}
@@ -33,7 +33,7 @@
     <h2 style="margin-bottom:16px">New picture notice</h2>
     <form method="post" enctype="multipart/form-data">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <div class="field"><label for="photo">Photo (JPG, PNG or WebP, up to 5 MB)</label>
+      <div class="field"><label for="photo">Photo (JPG, PNG or WebP, up to 3 MB)</label>
         <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></div>
       <div class="field"><label for="title">Title</label><input id="title" name="title" required maxlength="120" placeholder="e.g. PET bottles ready for pickup"></div>
       <div class="field"><label for="place">Where</label><input id="place" name="place" required maxlength="160" placeholder="e.g. Tibanga collection point"></div>
