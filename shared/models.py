@@ -144,6 +144,8 @@ class PictureNotice(db.Model):
     barangay_id = db.Column(db.Integer, db.ForeignKey("barangay.id"))   # None = whole city
     materials = db.Column(db.String(255), nullable=False, default="")   # comma separated
     filename = db.Column(db.String(80), nullable=False)
+    image_data = db.deferred(db.Column(db.LargeBinary))   # the photo itself, stored in the database
+    image_mime = db.Column(db.String(30))
     created_by = db.Column(db.Integer, db.ForeignKey("user.id"))
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
 
