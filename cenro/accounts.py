@@ -7,9 +7,11 @@ import re
 from pathlib import Path
 
 from flask import abort, flash, g, redirect, render_template, request, send_file, session, url_for
+from sqlalchemy import delete
+from sqlalchemy.exc import IntegrityError
 
 from shared.db import db
-from shared.models import CENRO, JUNKSHOP, YOUTH, User
+from shared.models import CENRO, JUNKSHOP, YOUTH, Event, EventInterest, User
 from shared.services import today_local
 from shared.web import login_required
 
@@ -21,6 +23,22 @@ PERMIT_DIR = Path(__file__).resolve().parents[1] / "instance" / "permits"
 # NEW: choices for "Organization type". Only saved if the User table gets an org_type column.
 ORG_TYPES = ("Youth organization", "School", "NGO / civic group", "Faith-based group", "Government office", "Other")
 SHOW = {"org": YOUTH, "shop": JUNKSHOP, "cenro": CENRO}                                 # NEW: which accounts to list
+CREATABLE = (YOUTH, JUNKSHOP, CENRO)        # account roles that can be deleted from this page
+
+
+def _remove_user_data(user):
+    """Delete everything that points at this account, so the account itself can go."""
+    # "Interested" taps on events this account proposed, then the events themselves.
+    event_ids = [e.id for e in Event.query.filter_by(proposer_id=user.id).all()]
+    if event_ids:
+        db.session.execute(delete(EventInterest).where(EventInterest.event_id.in_(event_ids)))
+    # Any other table with a link to this user (settings, listings, interests...).
+    for table in reversed(db.metadata.sorted_tables):
+        if table.name == "user":
+            continue
+        for fk in table.foreign_keys:
+            if fk.column.table.name == "user" and fk.column.name == "id":
+                db.session.execute(delete(table).where(fk.parent == user.id))
 
 
 def register_accounts(app):
@@ -131,3 +149,26 @@ def register_accounts(app):
         if path is None:
             abort(404)
         return send_file(path)
+
+    # From main: delete an account (and its records) after it is disabled or still pending
+    @app.post("/accounts/<int:user_id>/delete")
+    @login_required(roles=(CENRO,))
+    def delete_account(user_id):
+        user = db.get_or_404(User, user_id)
+        if user.role not in CREATABLE:
+            flash("That account can't be deleted here.", "error")
+        elif user.id == g.user.id:
+            flash("You can't delete your own account.", "error")
+        elif user.approval == "approved" and user.is_active:
+            flash("Disable the account first, then you can delete it.", "error")
+        else:
+            label = user.org_name or user.name
+            try:
+                _remove_user_data(user)
+                db.session.delete(user)
+                db.session.commit()
+                flash(f"Deleted the account of {label}.", "ok")
+            except IntegrityError:
+                db.session.rollback()
+                flash("This account still has linked records, so it can't be deleted.", "error")
+        return redirect(url_for("accounts"))

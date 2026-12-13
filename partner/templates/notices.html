@@ -10,7 +10,7 @@
 <div class="cards">
   {% for n in rows %}
   <div class="card ev">
-    <img class="photo" src="{{ url_for('static', filename='uploads/' ~ n.filename) }}" alt="{{ n.title }}">
+    <img class="photo" src="{{ url_for('notice_photo', notice_id=n.id) }}" alt="{{ n.title }}">
     <span class="badge">{{ n.created_at.strftime('%b %d, %Y') }}</span>
     <h2>{{ n.title }}</h2>
     <div class="meta">{{ n.place }} · {{ n.barangay.name if n.barangay else 'Whole city' }}</div>

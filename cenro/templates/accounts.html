@@ -57,6 +57,12 @@
                       onclick="return confirm('Reject {{ (u.org_name or u.name)|replace("'", "") }}?')">Reject</button>{% endif %}
               <button class="btn-solid sm" name="action" value="approve" type="submit">Approve</button>
             </form>
+            <!-- From main: delete a registration -->
+            <form class="ac-btns" method="post" action="{{ url_for('delete_account', user_id=u.id) }}"
+                  onsubmit="return confirm('Delete this registration? This cannot be undone.')">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <button class="btn-out red sm" type="submit">Delete</button>
+            </form>
           </div>
         </div>
       {% else %}
@@ -137,6 +143,14 @@
             <input type="hidden" name="show" value="{{ show }}">
             <button class="state {{ 'on' if u.is_active }}" type="submit" title="{{ 'Click to disable' if u.is_active else 'Click to enable' }}"><i></i>{{ 'Active' if u.is_active else 'Disabled' }}</button>
           </form>
+          <!-- From main: delete only after the account is disabled -->
+          {% if not u.is_active %}
+          <form method="post" action="{{ url_for('delete_account', user_id=u.id) }}"
+                onsubmit="return confirm('Delete this account and its records? This cannot be undone.')">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn-out red sm" type="submit">Delete</button>
+          </form>
+          {% endif %}
         </div>
       {% else %}
         <p class="empty">No accounts here yet.</p>
