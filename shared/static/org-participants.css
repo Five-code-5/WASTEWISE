@@ -1,0 +1,55 @@
+/* Organization participants page. Scoped to .org-participants. Sizes and colours come from HIFI_ORG_PARTICIPATION.svg. */
+.org-participants{--o-ink:#3B2F00;--o-ink2:#3B2A00;--o-muted:#8A7330;--o-line:#F0E3B4;--o-gold:#A86F00;
+  --o-shadow:0 8px 22px rgba(138,106,0,.10);color:var(--o-ink);display:grid;gap:24px}
+.org-participants,.org-participants *{box-sizing:border-box}
+.org-participants h1{font-size:clamp(28px,3.4vw,34px);letter-spacing:-.4px}
+.org-participants h2{font-size:20px}
+.org-participants>*{min-width:0}
+.org-participants svg{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pp-head p{margin:8px 0 0;color:var(--o-muted);font-size:15px}
+
+/* Event picker (440 x 48 pill) */
+.pp-pick{display:flex;gap:12px;align-items:center;min-width:0}
+.pp-select{position:relative;display:flex;align-items:center;gap:12px;width:100%;max-width:440px;height:48px;padding:0 20px;margin:0;
+  background:#fff;border:1.2px solid #EFDCA0;border-radius:24px;box-shadow:var(--o-shadow);cursor:pointer}
+.pp-select>svg{width:18px;height:18px;color:var(--o-gold)}
+.pp-select>span{font-weight:700;font-size:14.5px;white-space:nowrap}
+.pp-select select{appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:100%;border:0;background:transparent;
+  font:inherit;font-weight:700;font-size:14.5px;color:var(--o-ink);padding:0 28px 0 0;cursor:pointer;text-overflow:ellipsis}
+.pp-select select:focus{outline:0}
+.pp-select:focus-within{box-shadow:0 0 0 4px rgba(227,165,12,.18)}
+.pp-chev{position:absolute;right:20px;width:16px;height:16px;color:#6B5A1C;pointer-events:none}
+.pp-go{height:48px;padding:0 20px;border-radius:14px;border:1.5px solid #E8D58A;background:#fff;color:var(--o-gold);font:inherit;font-weight:700;cursor:pointer}
+
+/* Card and table */
+.pp-card{background:#fff;border:1px solid var(--o-line);border-radius:24px;box-shadow:var(--o-shadow);padding:28px 28px 8px}
+.pp-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.pp-total{display:inline-flex;align-items:center;height:30px;padding:0 16px;border-radius:15px;background:#FDF0BD;color:#7A5A00;font-size:12.5px;font-weight:700}
+.pp-row{display:grid;grid-template-columns:minmax(0,292fr) minmax(0,220fr) minmax(0,248fr);align-items:center;column-gap:12px;
+  min-height:64px;padding:0 20px;border-top:1px solid var(--o-line);font-size:14.5px}
+.pp-row.pp-th{min-height:36px;border-top:0;background:#FDF4CC;border-radius:10px;font-size:12.5px;font-weight:700;color:var(--o-muted);margin-bottom:6px}
+.pp-name{display:flex;align-items:center;gap:16px;min-width:0}
+.pp-name b{font-size:15px;word-break:break-word}
+.pp-avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:12.5px;font-weight:800;color:var(--o-ink2);
+  background:linear-gradient(135deg,#F2C43A,#E3A50C)}
+.pp-date{color:var(--o-muted)}
+.pp-none{margin:0;padding:34px 20px;color:var(--o-muted);border-top:1px solid var(--o-line)}
+.pp-foot{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 12px;border-top:1px solid var(--o-line);font-size:13.5px;color:var(--o-muted)}
+.pp-pages{display:flex;gap:8px}
+.pp-pages a{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;text-decoration:none;color:var(--o-ink);font-weight:700;font-size:13px}
+.pp-pages a.on{background:linear-gradient(90deg,#F8C92F,#E3A50C);color:var(--o-ink2)}
+.pp-card:not(:has(.pp-foot)){padding-bottom:20px}
+
+.pp-empty{text-align:center;padding:44px 28px}
+.pp-empty p{color:var(--o-muted);margin:10px 0 22px}
+.pp-btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;height:52px;padding:0 28px;border-radius:12px;font-weight:700;
+  text-decoration:none;color:var(--o-ink2);background:linear-gradient(90deg,#F8C92F,#E3A50C);box-shadow:0 6px 14px rgba(227,165,12,.30)}
+
+@media (max-width:700px){
+  .pp-card{padding:20px 16px 8px}
+  .pp-select{padding:0 16px}
+  .pp-row.pp-th{display:none}
+  .pp-row{grid-template-columns:1fr 1fr;row-gap:6px;padding:14px 4px}
+  .pp-name{grid-column:1/-1}
+  .pp-row>div[data-label]::before{content:attr(data-label);display:block;font-size:11.5px;font-weight:700;color:var(--o-muted)}
+}

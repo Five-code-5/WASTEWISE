@@ -1,0 +1,129 @@
+{#- CENRO Profile.  Save as  cenro/templates/staff_profile.html
+    (the CENRO site uses this one; the partner and resident sites keep the shared page) -#}
+{% extends "cenro_base.html" %}
+{% from "cenro_icons.html" import icon %}
+{% block title %}Profile{% endblock %}
+
+{#- ---- things you may want to change ---- -#}
+{%- set OFFICE = 'Barangay / CENRO' -%}
+{%- set HELP_URL = '#' -%}
+{%- set TERMS_URL = '#' -%}
+{%- set sw_ok = switches_available() -%}
+{%- set sw = profile_switches() if sw_ok else {'event_requests': true, 'shop_requests': true} -%}
+
+{% macro switch(key, label, on) -%}
+  <form class="pf-switch" method="post" action="{{ url_for('profile_notifications') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="key" value="{{ key }}">
+    <button type="submit" class="switch {{ 'on' if on }}" role="switch" aria-checked="{{ 'true' if on else 'false' }}"
+            aria-label="{{ label }}" {% if not sw_ok %}disabled title="Can't be changed yet: the database needs two new columns."{% endif %}><i></i></button>
+  </form>
+{%- endmacro %}
+
+{% block content %}
+
+<div class="sch-head">
+  <div>
+    <h1>Profile</h1>
+    <p>Manage your office details and notifications.</p>
+  </div>
+</div>
+
+<div class="pf-grid">
+
+  <!-- ===== Left: who you are ===== -->
+  <section class="card pf-me" aria-label="Your details">
+    <span class="pf-seal"><img src="{{ url_for('static', filename='img/cenro-seal.png') }}" alt="CENRO" width="134" height="134"></span>
+    <h2>{{ OFFICE }}</h2>
+    <em class="pf-role">{{ g.user.role_label }}</em>
+    <ul class="pf-lines">
+      <li>{{ icon('profile', 18) }}<span>Contact person: {{ g.user.name }}</span></li>
+      {% if g.user.org_name %}<li>{{ icon('doc', 18) }}<span>Position: {{ g.user.org_name }}</span></li>{% endif %}
+      <li>{{ icon('mail', 18) }}<span>{{ g.user.email }}</span></li>
+      {% if g.user.phone %}<li>{{ icon('phone', 18) }}<span>{{ g.user.phone }}</span></li>{% endif %}
+    </ul>
+    <button class="btn-main" type="button" data-open="dlg-contact">Edit contact details {{ icon('edit', 16) }}</button>
+  </section>
+
+  <!-- ===== Right: settings ===== -->
+  <section class="card pf-settings" aria-label="Settings">
+    <div class="pf-row">
+      <span class="pf-ic">{{ icon('approvals', 22) }}</span>
+      <span class="pf-t"><b>Event approval requests</b><small>Get notified when an Organization submits an event</small></span>
+      {{ switch('event_requests', 'Event approval requests', sw.event_requests) }}
+    </div>
+    <div class="pf-row">
+      <span class="pf-ic">{{ icon('store', 22) }}</span>
+      <span class="pf-t"><b>Junk shop verification requests</b><small>Get notified when a junk shop submits a permit</small></span>
+      {{ switch('shop_requests', 'Junk shop verification requests', sw.shop_requests) }}
+    </div>
+    <button class="pf-row pf-link" type="button" data-open="dlg-pw">
+      <span class="pf-ic">{{ icon('doc', 22) }}</span>
+      <span class="pf-t"><b>Change password</b><small>Update your password</small></span>
+      {{ icon('chevron-right', 18) }}
+    </button>
+    <a class="pf-row pf-link" href="{{ HELP_URL }}">
+      <span class="pf-ic">{{ icon('lifebuoy', 22) }}</span>
+      <span class="pf-t"><b>Help Center</b><small>Guides and support</small></span>
+      {{ icon('chevron-right', 18) }}
+    </a>
+    <a class="pf-row pf-link" href="{{ TERMS_URL }}">
+      <span class="pf-ic">{{ icon('doc', 22) }}</span>
+      <span class="pf-t"><b>Terms of Service and Privacy Policy</b><small>How your information is used</small></span>
+      {{ icon('chevron-right', 18) }}
+    </a>
+  </section>
+</div>
+
+<div class="pf-note">
+  {{ icon('info', 22) }}
+  <span><b>Account issued by the system administrators</b><small>To reset your password or update account details, contact the system administrators.</small></span>
+</div>
+
+<form class="pf-logout" method="post" action="{{ url_for('auth.logout') }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <button class="btn-out" type="submit">Log out {{ icon('logout', 16) }}</button>
+</form>
+
+<!-- ===== pop-up: edit contact details ===== -->
+<dialog class="pf-dialog" id="dlg-contact" aria-labelledby="t-contact">
+  <form method="post" action="{{ url_for('profile') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="profile">
+    <h2 id="t-contact">Edit contact details</h2>
+    <label for="d-name">Contact person</label>
+    <input id="d-name" name="name" required maxlength="120" value="{{ g.user.name }}">
+    <label for="d-phone">Phone (optional)</label>
+    <input id="d-phone" name="phone" type="tel" maxlength="30" value="{{ g.user.phone or '' }}" placeholder="09XX XXX XXXX">
+    <p class="dn">Your email and username are set by the system administrators.</p>
+    <div class="dbtn"><button class="btn-out" type="submit" formmethod="dialog" formnovalidate>Cancel</button><button class="btn-main" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<!-- ===== pop-up: change password ===== -->
+<dialog class="pf-dialog" id="dlg-pw" aria-labelledby="t-pw">
+  <form method="post" action="{{ url_for('profile') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="password">
+    <h2 id="t-pw">Change password</h2>
+    <label for="p-cur">Current password</label>
+    <input id="p-cur" name="current" type="password" required autocomplete="current-password">
+    <label for="p-new">New password (8+ characters)</label>
+    <input id="p-new" name="new" type="password" minlength="8" required autocomplete="new-password">
+    <label for="p-conf">Confirm new password</label>
+    <input id="p-conf" name="confirm" type="password" minlength="8" required autocomplete="new-password">
+    <div class="dbtn"><button class="btn-out" type="submit" formmethod="dialog" formnovalidate>Cancel</button><button class="btn-main" type="submit">Change password</button></div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-open]').forEach(function (b) {
+    b.addEventListener('click', function () { document.getElementById(b.dataset.open).showModal(); });
+  });
+  document.querySelectorAll('.pf-dialog').forEach(function (d) {
+    d.addEventListener('click', function (e) { if (e.target === d) d.close(); });   // click outside = close
+  });
+})();
+</script>
+{% endblock %}

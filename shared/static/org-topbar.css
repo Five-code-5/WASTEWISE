@@ -1,0 +1,55 @@
+/* Organization top bar and footer. Loaded only for organization accounts, after common.css. */
+body.org-ui{background:linear-gradient(180deg,#FFF1C2 0,#FFFBEA 320px,#FFFDF5 100%);color:#3B2A00}
+body.org-ui .topbar{background:#fff;border-bottom:1px solid #F3E4B0;color:#3B2A00}
+body.org-ui .topbar-in{max-width:1344px;gap:18px;flex-wrap:nowrap}
+body.org-ui .brand{color:#3B2A00}
+body.org-ui .brand b{font-size:19px}
+body.org-ui .brand small{color:#8A7330;font-size:11.5px}
+body.org-ui .logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(180deg,#F8C92F,#E3A50C);box-shadow:0 4px 10px rgba(227,165,12,.35)}
+body.org-ui .logo svg{width:28px;height:28px}
+body.org-ui .topbar nav{justify-content:center;flex-wrap:nowrap}
+body.org-ui .topbar nav a{gap:8px;padding:0 18px;min-height:44px;border-radius:999px;color:#6B5420;font-weight:700}
+body.org-ui .topbar nav a.on{background:linear-gradient(180deg,#F8C92F,#E3A50C);color:#3B2A00;box-shadow:0 4px 10px rgba(227,165,12,.35)}
+body.org-ui .ico{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+
+.user-menu{position:relative;flex:none}
+.user-menu summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;padding:4px 6px;border-radius:999px}
+.user-menu summary::-webkit-details-marker{display:none}
+.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font-weight:800;font-size:14px;color:#fff;
+  background:linear-gradient(180deg,#F8C92F,#E3A50C)}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.user-text b{display:block;font-size:14px;line-height:1.2;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-text small{display:block;color:#8A7330;font-size:12px}
+.chev{width:18px;height:18px;fill:none;stroke:#6B5420;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-left:8px}
+.user-menu[open] .chev{transform:rotate(180deg)}
+.user-menu .menu{position:absolute;right:0;top:calc(100% + 8px);z-index:20;min-width:160px;padding:8px;
+  background:#fff;border:1px solid #F3E4B0;border-radius:14px;box-shadow:0 10px 24px rgba(154,98,0,.18)}
+.user-menu .menu a,.user-menu .menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;border:0;border-radius:10px;background:transparent;color:#3B2A00;font:inherit;font-weight:700;cursor:pointer;text-align:left;padding:0 12px;text-decoration:none}
+.user-menu .menu a:hover,.user-menu .menu button:hover{background:#FFF6D6}
+
+@media (max-width:1100px){
+  body.org-ui .topbar-in{flex-wrap:wrap}
+  body.org-ui .topbar nav{order:5;flex-basis:100%;justify-content:flex-start;flex-wrap:wrap}
+  .user-text{display:none}
+}
+
+/* Phones: the five main links become a bar fixed to the bottom of the screen. */
+@media (max-width:760px){
+  body.org-ui{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+  body.org-ui .topbar-in{flex-wrap:nowrap;gap:12px;min-height:60px;padding:8px 16px}
+  body.org-ui .brand{flex:1;min-width:0}
+  body.org-ui .brand b{font-size:17px}
+  body.org-ui .brand small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+  body.org-ui .logo{width:40px;height:40px}
+  body.org-ui .topbar nav{position:fixed;left:0;right:0;bottom:0;z-index:40;order:0;flex-basis:auto;
+    display:grid;grid-template-columns:repeat(5,1fr);gap:2px;
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #F3E4B0;
+    box-shadow:0 -6px 18px rgba(154,98,0,.10)}
+  body.org-ui .topbar nav a{flex-direction:column;justify-content:center;gap:3px;min-height:52px;padding:4px 2px;border-radius:14px;
+    font-size:10.5px;font-weight:700;text-align:center;line-height:1.15}
+  body.org-ui .topbar nav a .ico{width:21px;height:21px}
+  body.org-ui .topbar nav a.on{background:#FFF1C2;box-shadow:none;color:#3B2A00}
+  body.org-ui .topbar nav a.on .ico{color:#A86F00}
+  .user-menu .menu{right:-4px}
+}

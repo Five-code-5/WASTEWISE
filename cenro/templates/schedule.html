@@ -1,71 +1,164 @@
-{% extends "app_base.html" %}
-{% block title %}Schedule{% endblock %}
+{#- Collection schedules.  Save as  cenro/templates/schedule.html  (replaces the old one) -#}
+{% extends "cenro_base.html" %}
+{% from "cenro_icons.html" import icon %}
+{% block title %}Schedules{% endblock %}
+
 {% block content %}
-<div>
-  <h1>Collection schedule</h1>
-  <p class="sub">A saved schedule reaches every resident of that barangay. Always copy it from the official CENRO memo.</p>
+
+<!-- ===== Page title ===== -->
+<div class="sch-head">
+  <div>
+    <h1>Collection schedules</h1>
+    <p>Residual waste collection days for each barangay.</p>
+  </div>
+  <a class="btn-main" href="{{ url_for('schedule') }}#post-form">Post schedule {{ icon('plus', 18) }}</a>
 </div>
 
-<div class="grid2">
-  <div class="card flush wide">
-    <div class="card-head"><h2>Barangay schedules</h2></div>
-    {% if rows %}
-    <div class="scroll"><table>
-      <thead><tr><th>Barangay</th><th>Pickup day</th><th>Status</th><th>Memo</th><th>Updated</th><th></th></tr></thead>
-      <tbody>
-      {% for s in rows %}
-        <tr>
-          <td><b>{{ s.barangay.name }}</b></td>
-          <td>Every {{ s.weekday_name }}{% if s.time_note %}<br><span class="muted">{{ s.time_note }}</span>{% endif %}
-            {% if s.collects %}<br><span class="muted">Collects: {{ s.collects }}</span>{% endif %}</td>
-          <td>
-            <span class="badge {{ '' if s.status == 'on_schedule' else 'wait' }}">{{ s.status_label }}</span>
-            {% if s.status_note %}<br><span class="muted">{{ s.status_note }}</span>{% endif %}
-          </td>
-          <td>{{ s.memo_ref or '-' }}</td>
-          <td class="muted">{{ s.updated_at.strftime('%b %d') }}</td>
-          <td>
-            <div class="row">
-              <a class="btn small line" href="{{ url_for('schedule', edit=s.id) }}">Edit</a>
-              <form method="post" action="{{ url_for('delete_schedule', schedule_id=s.id) }}" onsubmit="return confirm('Remove this schedule?')">
-                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-                <button class="btn small line" type="submit">Remove</button>
-              </form>
-            </div>
-          </td>
-        </tr>
-      {% endfor %}
-      </tbody></table></div>
-    {% else %}<div class="empty">No schedules yet. Post the first one on the right.</div>{% endif %}
-  </div>
+<div class="sch-grid">
 
-  <div class="card narrow">
-    <h2 style="margin-bottom:16px">{{ 'Edit schedule' if editing else 'Post a schedule' }}</h2>
-    <form method="post">
-      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <div class="field"><label for="barangay_id">Barangay</label>
-        <select id="barangay_id" name="barangay_id" required>
-          {% for b in barangays %}<option value="{{ b.id }}" {{ 'selected' if editing and editing.barangay_id == b.id }}>{{ b.name }}</option>{% endfor %}
-        </select></div>
-      <div class="field"><label for="weekday">Pickup day</label>
-        <select id="weekday" name="weekday" required>
-          {% for d in weekdays %}<option value="{{ loop.index0 }}" {{ 'selected' if editing and editing.weekday == loop.index0 }}>{{ d }}</option>{% endfor %}
-        </select></div>
-      <div class="field"><label for="time_note">Time note (optional)</label>
-        <input id="time_note" name="time_note" maxlength="120" placeholder="e.g. Morning" value="{{ editing.time_note if editing and editing.time_note else '' }}"></div>
-      <div class="field"><label for="collects">What will be collected (optional)</label>
-        <input id="collects" name="collects" maxlength="300" placeholder="e.g. Biodegradable waste (food scraps, leaves)" value="{{ editing.collects if editing and editing.collects else '' }}"></div>
-      <div class="field"><label for="status">Status</label>
-        <select id="status" name="status" required>
-          {% for key, label in statuses.items() %}<option value="{{ key }}" {{ 'selected' if editing and editing.status == key }}>{{ label }}</option>{% endfor %}
-        </select></div>
-      <div class="field"><label for="status_note">Reason shown to residents (for delays and cancellations)</label>
-        <input id="status_note" name="status_note" maxlength="255" placeholder="e.g. Truck repair" value="{{ editing.status_note if editing and editing.status_note else '' }}"></div>
-      <div class="field"><label for="memo_ref">CENRO memo reference (optional)</label>
-        <input id="memo_ref" name="memo_ref" maxlength="80" value="{{ editing.memo_ref if editing and editing.memo_ref else '' }}"></div>
-      <button class="btn block" type="submit">Save schedule</button>
-      {% if editing %}<p style="text-align:center;margin:12px 0 0"><a href="{{ url_for('schedule') }}">Cancel editing</a></p>{% endif %}
+  <!-- ===== Left: filters + table ===== -->
+  <div class="sch-left">
+
+    <form class="sch-filters" method="get" action="{{ url_for('schedule') }}">
+      <label class="select-pill">
+        {{ icon('pin', 20) }}
+        <span>Barangay:</span>
+        <select name="barangay" onchange="this.form.submit()" aria-label="Filter by barangay">
+          <option value="">All barangays</option>
+          {% for b in barangays %}<option value="{{ b.id }}" {{ 'selected' if selected_barangay == b.id }}>{{ b.name }}</option>{% endfor %}
+        </select>
+        {{ icon('chevron', 16) }}
+      </label>
+      {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+      <noscript><button class="btn-line" type="submit">Apply</button></noscript>
+
+      <div class="chips" role="group" aria-label="Status">
+        <a class="chip {{ 'on' if not status_filter }}" href="{{ url_for('schedule', barangay=selected_barangay) }}">All</a>
+        <a class="chip {{ 'on' if status_filter == 'active' }}" href="{{ url_for('schedule', barangay=selected_barangay, status='active') }}">Active</a>
+        <a class="chip {{ 'on' if status_filter == 'cancelled' }}" href="{{ url_for('schedule', barangay=selected_barangay, status='cancelled') }}">Cancelled</a>
+      </div>
     </form>
+
+    <section class="card sch-table" aria-label="Schedules">
+      <div class="sch-row sch-th" role="row">
+        <span>Barangay</span><span>Collection day(s)</span><span>Time window</span><span>Status</span><span>Updated</span><span>Actions</span>
+      </div>
+
+      <div class="sch-body">
+        {% for g in groups %}
+          <div class="sch-row" role="row">
+            <span class="c-name"><i class="pinbub">{{ icon('pin', 18) }}</i><b>{{ g.barangay.name }}</b></span>
+            <span class="c-days" data-label="Collection day(s)">{{ g.days }}</span>
+            <span class="c-time" data-label="Time window">{{ g.time }}</span>
+            <span class="c-status"><em class="pill-s {{ g.tone }}"><i></i>{{ g.status_label }}</em></span>
+            <span class="c-upd" data-label="Updated">{{ g.updated.strftime('%b') }} {{ g.updated.day }}</span>
+            <span class="c-act">
+              <a class="act edit" href="{{ url_for('schedule', edit=g.barangay.id) }}#post-form" title="Edit {{ g.barangay.name }}" aria-label="Edit {{ g.barangay.name }}">{{ icon('edit', 16) }}</a>
+              <form method="post" action="{{ url_for('delete_barangay_schedule', barangay_id=g.barangay.id) }}"
+                    onsubmit="return confirm('Remove the schedule of {{ g.barangay.name|replace("'", "") }}?')">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <button class="act del" type="submit" title="Remove {{ g.barangay.name }}" aria-label="Remove {{ g.barangay.name }}">{{ icon('x', 16) }}</button>
+              </form>
+            </span>
+          </div>
+        {% else %}
+          <p class="empty sch-empty">
+            {% if selected_barangay or status_filter %}No schedules match these filters.{% else %}No schedules yet. Post the first one on the right.{% endif %}
+          </p>
+        {% endfor %}
+      </div>
+
+      <div class="sch-foot">
+        <span>Showing {{ groups|length }} of {{ total }} schedule{{ '' if total == 1 else 's' }}</span>
+        {% if pages > 1 %}
+          <nav class="pager" aria-label="Pages">
+            {% if page > 1 %}<a href="{{ url_for('schedule', barangay=selected_barangay, status=status_filter, page=page - 1) }}" aria-label="Previous page">{{ icon('chevron-right', 16) }}</a>{% endif %}
+            {% for n in page_list %}
+              <a class="{{ 'on' if n == page }}" href="{{ url_for('schedule', barangay=selected_barangay, status=status_filter, page=n) }}">{{ n }}</a>
+            {% endfor %}
+            {% if page < pages %}<a href="{{ url_for('schedule', barangay=selected_barangay, status=status_filter, page=page + 1) }}" aria-label="Next page">{{ icon('chevron-right', 16) }}</a>{% endif %}
+          </nav>
+        {% endif %}
+      </div>
+    </section>
   </div>
+
+  <!-- ===== Right: post / update ===== -->
+  <section class="card sch-form" id="post-form" aria-labelledby="form-title">
+    <h2 id="form-title">Post / update schedule</h2>
+
+    <form method="post" action="{{ url_for('schedule') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      {% if form.editing %}
+        <input type="hidden" name="editing_barangay" value="{{ form.barangay_id }}">
+        <input type="hidden" name="barangay_id" value="{{ form.barangay_id }}">
+      {% endif %}
+
+      <label class="first" for="f-barangay">Barangay</label>
+      <div class="sel">
+        <select id="f-barangay" {% if not form.editing %}name="barangay_id" required{% else %}disabled{% endif %}>
+          <option value="" {{ 'selected' if not form.barangay_id }} disabled hidden>Select barangay</option>
+          {% for b in barangays %}<option value="{{ b.id }}" {{ 'selected' if form.barangay_id == b.id }}>{{ b.name }}</option>{% endfor %}
+        </select>
+        {{ icon('chevron', 18) }}
+      </div>
+
+      <label id="days-label">Collection day(s)</label>
+      <div class="days" role="group" aria-labelledby="days-label">
+        {% for d in chip_order %}
+          <label class="daychip"><input type="checkbox" name="weekdays" value="{{ d }}" {{ 'checked' if d in form.days }}><span>{{ day_short[d] }}</span></label>
+        {% endfor %}
+      </div>
+
+      <div class="times">
+        <div>
+          <label for="f-from">Time window: from</label>
+          <div class="sel">
+            <select id="f-from" name="time_from">
+              <option value="">Start time</option>
+              {% for o in options %}<option {{ 'selected' if o == form.t_from }}>{{ o }}</option>{% endfor %}
+            </select>{{ icon('chevron', 18) }}
+          </div>
+        </div>
+        <div>
+          <label for="f-to">to</label>
+          <div class="sel">
+            <select id="f-to" name="time_to">
+              <option value="">End time</option>
+              {% for o in options %}<option {{ 'selected' if o == form.t_to }}>{{ o }}</option>{% endfor %}
+            </select>{{ icon('chevron', 18) }}
+          </div>
+        </div>
+      </div>
+
+      <label for="f-waste">Waste type</label>
+      <div class="ro">
+        <input id="f-waste" name="collects" value="{{ form.collects }}" readonly>
+        <span title="CENRO collects residual waste only.">{{ icon('info', 18) }}</span>
+      </div>
+
+      <label for="f-notes">Notes (optional)</label>
+      <textarea id="f-notes" name="notes" maxlength="255" placeholder="Special instructions for residents">{{ form.notes }}</textarea>
+      <p class="hint">{{ icon('info', 15) }} Residents in this barangay get a reminder.</p>
+
+      <!-- Status and memo number: kept from the old page. Hidden until needed. -->
+      <details class="more" {% if form.editing or form.status != 'on_schedule' or form.memo %}open{% endif %}>
+        <summary>More options {{ icon('chevron', 14) }}</summary>
+        <div class="statuses" role="radiogroup" aria-label="Status">
+          {% for key, label in statuses.items() %}
+            <label class="daychip wide"><input type="radio" name="status" value="{{ key }}" {{ 'checked' if form.status == key }}><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+        <label for="f-memo">CENRO memo reference (optional)</label>
+        <input class="plain" id="f-memo" name="memo_ref" maxlength="80" value="{{ form.memo }}" placeholder="Copy it from the official memo">
+      </details>
+
+      <div class="buttons">
+        <a class="btn-line cancel" href="{{ url_for('schedule') }}">Cancel</a>
+        <button class="btn-main" type="submit">{{ 'Update schedule' if form.editing else 'Post schedule' }} {{ icon('check', 18) }}</button>
+      </div>
+    </form>
+  </section>
 </div>
+
 {% endblock %}

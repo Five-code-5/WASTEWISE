@@ -1,46 +1,180 @@
 {% extends "app_base.html" %}
-{% block title %}Create event{% endblock %}
+{% block title %}{{ 'Edit event' if editing else 'Create event' }}{% endblock %}
 {% block content %}
-<div>
-  <h1>Create event</h1>
-  <p class="sub">Fill in the details. CENRO reviews it before residents see it.</p>
-</div>
+<link rel="stylesheet" href="{{ url_for('static', filename='org-event.css') }}">
+<div class="org-event">
+  <header class="oe-head">
+    <h1>{{ 'Edit event' if editing else 'Create event' }}</h1>
+    <p>{{ 'Change the details. CENRO checks the changes before residents see them.' if editing else 'Fill in the details. CENRO reviews it before residents see it.' }}</p>
+  </header>
 
-<div class="grid2">
-  <div class="card wide">
-    <form method="post">
-      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <div class="field"><label for="title">Event title</label>
-        <input id="title" name="title" required maxlength="120" placeholder="Enter event title" value="{{ form.get('title', '') }}"></div>
-      <div class="row">
-        <div class="field" style="flex:1 1 200px"><label for="event_date">Date</label>
-          <input id="event_date" name="event_date" type="date" required min="{{ today.isoformat() }}" value="{{ form.get('event_date', '') }}"></div>
-        <div class="field" style="flex:1 1 200px"><label for="time_note">Time (optional)</label>
-          <input id="time_note" name="time_note" maxlength="80" placeholder="e.g. 7:00 AM" value="{{ form.get('time_note', '') }}"></div>
-      </div>
-      <div class="row">
-        <div class="field" style="flex:1 1 200px"><label for="place">Venue</label>
-          <input id="place" name="place" required maxlength="160" placeholder="Enter venue" value="{{ form.get('place', '') }}"></div>
-        <div class="field" style="flex:1 1 200px"><label for="barangay_id">Barangay</label>
-          <select id="barangay_id" name="barangay_id">
-            <option value="">Whole city</option>
-            {% for b in barangays %}<option value="{{ b.id }}" {{ 'selected' if form.get('barangay_id') == b.id|string }}>{{ b.name }}</option>{% endfor %}
-          </select></div>
-      </div>
-      <div class="field"><label for="description">Details</label>
-        <textarea id="description" name="description" maxlength="2000" placeholder="Describe the event, what to bring, and what to expect">{{ form.get('description', '') }}</textarea></div>
-      <button class="btn" type="submit">Submit for approval</button>
-    </form>
-  </div>
+  <div class="oe-grid">
+    <section class="oe-card">
+      <h2>Event details</h2>
+      {% if editing and event.status == 'approved' %}
+      <div class="oe-warn"><b>This event is approved.</b> Saving changes sends it back to CENRO for review. Residents who are interested stay on the list.</div>
+      {% elif editing and event.status == 'rejected' %}
+      <div class="oe-warn"><b>CENRO did not approve this event.</b>{% if event.review_note %} Reason: {{ event.review_note }}.{% endif %} Saving sends it back for review.</div>
+      {% endif %}
+      <form method="post" id="event-form">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 
-  <div class="card narrow">
-    <h2>CENRO reviews your event first.</h2>
-    <p class="muted" style="font-size:14px">Residents only see it after it is approved.</p>
-    <div class="row">
-      <span class="badge wait">1 · Waiting for CENRO</span>
-      <span class="badge">2 · Approved</span>
+        <div class="oe-field">
+          <label for="title">Event title</label>
+          <input id="title" name="title" required maxlength="120" placeholder="Enter event title" value="{{ form.get('title', '') }}">
+        </div>
+
+        <div class="oe-two">
+          <div class="oe-field">
+            <label for="event_date">Date</label>
+            <div class="oe-input">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+              <input id="event_date" name="event_date" type="date" required min="{{ today.isoformat() }}" value="{{ form.get('event_date', '') }}">
+            </div>
+          </div>
+          <div class="oe-field">
+            <label for="time_note">Time</label>
+            <div class="oe-input">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+              <input id="time_note" name="time_note" type="time" value="{{ form.get('time_note', '') }}">
+            </div>
+          </div>
+        </div>
+
+        <div class="oe-two">
+          <div class="oe-field">
+            <label for="place">Venue</label>
+            <div class="oe-input">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>
+              <input id="place" name="place" required maxlength="160" placeholder="Enter venue" value="{{ form.get('place', '') }}">
+            </div>
+          </div>
+          <div class="oe-field">
+            <label for="barangay_id">Barangay</label>
+            <select id="barangay_id" name="barangay_id">
+              <option value="">Whole city</option>
+              {% for b in barangays %}<option value="{{ b.id }}" {{ 'selected' if form.get('barangay_id') == b.id|string }}>{{ b.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="oe-field">
+          <label for="description">Details</label>
+          <textarea id="description" name="description" maxlength="2000" placeholder="Describe the event, what to bring and what to expect">{{ form.get('description', '') }}</textarea>
+        </div>
+
+        <div class="oe-actions">
+          <a class="oe-btn oe-btn-line" href="{{ url_for('my_events' if editing else 'dashboard') }}">Cancel</a>
+          <button class="oe-btn oe-btn-main" type="submit">{{ 'Save changes' if editing else 'Submit for approval' }}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button>
+        </div>
+      </form>
+    </section>
+
+    <div class="oe-side">
+      <section class="oe-card">
+        <h2>Preview: what residents see</h2>
+        <div class="oe-preview">
+          <div class="oe-art">
+            <span class="oe-when" id="pv-when">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+              <span>Pick a date</span>
+            </span>
+            <svg class="oe-scene" viewBox="920 276 404 140" preserveAspectRatio="xMidYMax slice" fill="none" aria-hidden="true">
+              <defs>
+                <clipPath id="oe-clip"><rect x="920" y="276" width="404" height="140" rx="16"/></clipPath>
+                <linearGradient id="oe-g5" x1="920" y1="276" x2="920" y2="416" gradientUnits="userSpaceOnUse"><stop stop-color="#FBEFB8"/><stop offset="1" stop-color="#FFFBEA"/></linearGradient>
+                <linearGradient id="oe-g6" x1="920" y1="345.986" x2="920" y2="416" gradientUnits="userSpaceOnUse"><stop stop-color="#F3E48C"/><stop offset="1" stop-color="#E8D160"/></linearGradient>
+                <linearGradient id="oe-g7" x1="920" y1="385.2" x2="920" y2="416" gradientUnits="userSpaceOnUse"><stop stop-color="#E9C43C"/><stop offset="1" stop-color="#C99A14"/></linearGradient>
+              </defs>
+              <g clip-path="url(#oe-clip)">
+        <path d="M1324 276H920V416H1324V276Z" fill="url(#oe-g5)"/>
+        <path opacity="0.95" d="M1251.3 332.4C1262.35 332.4 1271.3 323.446 1271.3 312.4C1271.3 301.354 1262.35 292.4 1251.3 292.4C1240.25 292.4 1231.3 301.354 1231.3 312.4C1231.3 323.446 1240.25 332.4 1251.3 332.4Z" fill="#FFF3B8"/>
+        <path d="M920 376.8C1021 346 1122 385.2 1223 357.2C1324 329.2 1324 362.8 1324 360V416H920V376.8Z" fill="url(#oe-g6)"/>
+        <path d="M920 402C1041.2 376.8 1162.4 409 1324 385.2V416H920V402Z" fill="url(#oe-g7)"/>
+        <path d="M969.55 373.3H967.45C966.87 373.3 966.4 373.77 966.4 374.35V388.05C966.4 388.63 966.87 389.1 967.45 389.1H969.55C970.13 389.1 970.6 388.63 970.6 388.05V374.35C970.6 373.77 970.13 373.3 969.55 373.3Z" fill="#8A5A3A"/>
+        <path d="M959 376.45C964.219 376.45 968.45 372.219 968.45 367C968.45 361.781 964.219 357.55 959 357.55C953.781 357.55 949.55 361.781 949.55 367C949.55 372.219 953.781 376.45 959 376.45Z" fill="#8D9A1F"/>
+        <path d="M977.9 376.45C983.119 376.45 987.35 372.219 987.35 367C987.35 361.781 983.119 357.55 977.9 357.55C972.681 357.55 968.45 361.781 968.45 367C968.45 372.219 972.681 376.45 977.9 376.45Z" fill="#8D9A1F"/>
+        <path d="M968.5 372.25C976.039 372.25 982.15 366.139 982.15 358.6C982.15 351.061 976.039 344.95 968.5 344.95C960.961 344.95 954.85 351.061 954.85 358.6C954.85 366.139 960.961 372.25 968.5 372.25Z" fill="#A8B72E"/>
+        <path d="M1017.78 382.2H1016.12C1015.67 382.2 1015.3 382.566 1015.3 383.017V393.583C1015.3 394.034 1015.67 394.4 1016.12 394.4H1017.78C1018.23 394.4 1018.6 394.034 1018.6 393.583V383.017C1018.6 382.566 1018.23 382.2 1017.78 382.2Z" fill="#8A5A3A"/>
+        <path d="M1009.6 384.65C1013.66 384.65 1016.95 381.359 1016.95 377.3C1016.95 373.241 1013.66 369.95 1009.6 369.95C1005.54 369.95 1002.25 373.241 1002.25 377.3C1002.25 381.359 1005.54 384.65 1009.6 384.65Z" fill="#8D9A1F"/>
+        <path d="M1024.3 384.65C1028.36 384.65 1031.65 381.359 1031.65 377.3C1031.65 373.241 1028.36 369.95 1024.3 369.95C1020.24 369.95 1016.95 373.241 1016.95 377.3C1016.95 381.359 1020.24 384.65 1024.3 384.65Z" fill="#8D9A1F"/>
+        <path d="M1017 381.317C1022.86 381.317 1027.62 376.563 1027.62 370.7C1027.62 364.837 1022.86 360.083 1017 360.083C1011.14 360.083 1006.38 364.837 1006.38 370.7C1006.38 376.563 1011.14 381.317 1017 381.317Z" fill="#A8B72E"/>
+        <path d="M1236.19 364.1H1234.01C1233.4 364.1 1232.9 364.596 1232.9 365.208V379.592C1232.9 380.204 1233.4 380.7 1234.01 380.7H1236.19C1236.8 380.7 1237.3 380.204 1237.3 379.592V365.208C1237.3 364.596 1236.8 364.1 1236.19 364.1Z" fill="#8A5A3A"/>
+        <path d="M1225.1 367.375C1230.61 367.375 1235.07 362.909 1235.07 357.4C1235.07 351.891 1230.61 347.425 1225.1 347.425C1219.59 347.425 1215.12 351.891 1215.12 357.4C1215.12 362.909 1219.59 367.375 1225.1 367.375Z" fill="#8D9A1F"/>
+        <path d="M1245.1 367.375C1250.61 367.375 1255.07 362.909 1255.07 357.4C1255.07 351.891 1250.61 347.425 1245.1 347.425C1239.59 347.425 1235.12 351.891 1235.12 357.4C1235.12 362.909 1239.59 367.375 1245.1 367.375Z" fill="#8D9A1F"/>
+        <path d="M1235.1 363.008C1243.06 363.008 1249.51 356.558 1249.51 348.6C1249.51 340.643 1243.06 334.192 1235.1 334.192C1227.14 334.192 1220.69 340.643 1220.69 348.6C1220.69 356.558 1227.14 363.008 1235.1 363.008Z" fill="#A8B72E"/>
+        <path d="M1284.48 379.4H1282.82C1282.37 379.4 1282 379.766 1282 380.217V390.783C1282 391.234 1282.37 391.6 1282.82 391.6H1284.48C1284.93 391.6 1285.3 391.234 1285.3 390.783V380.217C1285.3 379.766 1284.93 379.4 1284.48 379.4Z" fill="#8A5A3A"/>
+        <path d="M1276.2 381.85C1280.26 381.85 1283.55 378.559 1283.55 374.5C1283.55 370.441 1280.26 367.15 1276.2 367.15C1272.14 367.15 1268.85 370.441 1268.85 374.5C1268.85 378.559 1272.14 381.85 1276.2 381.85Z" fill="#8D9A1F"/>
+        <path d="M1290.9 381.85C1294.96 381.85 1298.25 378.559 1298.25 374.5C1298.25 370.441 1294.96 367.15 1290.9 367.15C1286.84 367.15 1283.55 370.441 1283.55 374.5C1283.55 378.559 1286.84 381.85 1290.9 381.85Z" fill="#8D9A1F"/>
+        <path d="M1283.6 378.517C1289.46 378.517 1294.22 373.763 1294.22 367.9C1294.22 362.037 1289.46 357.283 1283.6 357.283C1277.74 357.283 1272.98 362.037 1272.98 367.9C1272.98 373.763 1277.74 378.517 1283.6 378.517Z" fill="#A8B72E"/>
+              </g>
+            </svg>
+          </div>
+          <h3 id="pv-title" class="is-empty">Event title</h3>
+          <p class="oe-line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg><span id="pv-place" class="is-empty">Venue</span></p>
+          <p class="oe-line"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3.2-6.5 7-6.5s7 2.5 7 6.5"/></svg><span>Posted by {{ g.user.org_name or g.user.name }}</span></p>
+          <div class="oe-pv-actions">
+            <span class="oe-btn oe-btn-line">Details</span>
+            <span class="oe-btn oe-btn-main">I'm interested
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="oe-card">
+        <h2>CENRO reviews your event first</h2>
+        <p class="oe-sub">Residents see it only after it is approved.</p>
+        <ol class="oe-steps">
+          <li class="is-now"><span>1</span><b>Submit</b><small>You send it</small></li>
+          <li><span>2</span><b>Pending</b><small>CENRO reviews it</small></li>
+          <li><span>3</span><b>Approved</b><small>Shared as an invitation</small></li>
+        </ol>
+        <div class="oe-note">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/></svg>
+          <p><b>CENRO may ask for changes.</b><small>You will see their reason in <a href="{{ url_for('my_events') }}">My Events</a>.</small></p>
+        </div>
+      </section>
     </div>
-    <p class="muted" style="font-size:13px;margin:14px 0 0">If CENRO does not approve it, you'll see their reason in <a href="{{ url_for('my_events') }}">My Events</a>.</p>
   </div>
 </div>
+
+{% include "_org_footer.html" %}
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var title = $('title'), date = $('event_date'), time = $('time_note'), place = $('place'), brgy = $('barangay_id');
+
+  function setText(id, text, fallback) {
+    var el = $(id);
+    el.textContent = text || fallback;
+    el.classList.toggle('is-empty', !text);
+  }
+  function prettyDate(v) {
+    if (!v) return '';
+    var d = new Date(v + 'T00:00:00');
+    return isNaN(d) ? '' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+  function prettyTime(v) {
+    if (!v) return '';
+    var p = v.split(':'), h = parseInt(p[0], 10), m = p[1] || '00';
+    if (isNaN(h)) return '';
+    return ((h % 12) || 12) + ':' + m + ' ' + (h < 12 ? 'AM' : 'PM');
+  }
+  function update() {
+    var when = [prettyDate(date.value), prettyTime(time.value)].filter(Boolean).join(' · ');
+    $('pv-when').lastElementChild.textContent = when || 'Pick a date';
+    setText('pv-title', title.value.trim(), 'Event title');
+    var where = place.value.trim();
+    var b = brgy.value ? brgy.options[brgy.selectedIndex].text : '';
+    setText('pv-place', [where, b].filter(Boolean).join(', '), 'Venue');
+  }
+  [title, date, time, place, brgy].forEach(function (el) {
+    el.addEventListener('input', update);
+    el.addEventListener('change', update);
+  });
+  update();
+})();
+</script>
 {% endblock %}

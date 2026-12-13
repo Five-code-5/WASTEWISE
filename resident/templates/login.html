@@ -1,0 +1,153 @@
+{#- Where the two corner buttons go. Replace each # with the real address of that site, e.g. http://127.0.0.1:5001/login -#}
+{%- set PARTNER_LOGIN_URL = 'http://127.0.0.1:5002/login' -%}
+{%- set CENRO_LOGIN_URL   = 'http://127.0.0.1:5001/login' -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in · {{ brand }} {{ portal_label }}</title>
+
+  <!-- Font used in the design -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}">
+</head>
+<body>
+
+  <!-- ===== Top bar ===== -->
+  <header class="topbar">
+    <a class="brand" href="#">
+      <img src="{{ url_for('static', filename='img/logo-mark.svg') }}" alt="" width="38" height="38">
+      <span class="brand-text">
+        <strong>{{ brand }}</strong>
+        <small>Waste collection and recycling</small>
+      </span>
+    </a>
+
+    <a class="help-link" href="#">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <circle cx="9" cy="9" r="8.25"/>
+        <path d="M6.9 7.2a2.2 2.2 0 1 1 3.2 1.95c-.65.35-1.1.85-1.1 1.55"/>
+        <circle cx="9" cy="13" r=".6" fill="currentColor" stroke="none"/>
+      </svg>
+      Help Center
+    </a>
+  </header>
+
+  <!-- ===== Main area ===== -->
+  <main class="stage">
+
+    <!-- Left: partners login -->
+    <a class="portal-card portal-left" href="{{ PARTNER_LOGIN_URL }}">
+      <img src="{{ url_for('static', filename='img/partners.svg') }}" alt="" width="64" height="64">
+      <span>Partners</span>
+    </a>
+
+    <!-- Center: the login card -->
+    <section class="login-card" aria-labelledby="login-title">
+      <img class="badge" src="{{ url_for('static', filename='img/badge.svg') }}" alt="" width="80" height="80">
+
+      <span class="pill">{{ portal_label }} sign in</span>
+      <h1 id="login-title">Welcome Back</h1>
+      <p class="subtitle">Log in to continue viewing the waste collection schedule.</p>
+
+      <form method="post">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, text in messages %}
+            <div class="alert {{ category }}" role="alert">{{ text }}</div>
+          {% endfor %}
+        {% endwith %}
+
+        <label for="email">Email</label>
+        <div class="field">
+          <svg class="icon icon-left" width="24" height="18" viewBox="557 354 24 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+            <rect x="558" y="355" width="22" height="16" rx="3.5"/>
+            <path d="M558.5 356L569 365L579.5 356"/>
+          </svg>
+          <input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>
+        </div>
+
+        <label for="password">Password</label>
+        <div class="field">
+          <svg class="icon icon-left" width="20" height="25" viewBox="559 442 20 25" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="560" y="452" width="18" height="14" rx="3.5"/>
+            <path d="M564 452V448.5a5 5 0 0 1 10 0V452"/>
+          </svg>
+          <input id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+          <button class="toggle-pw" type="button" aria-label="Show password" aria-pressed="false">
+            <svg width="24" height="18" viewBox="865 450 24 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+              <path d="M866 459C871 451 883 451 888 459C883 467 871 467 866 459Z"/>
+              <circle cx="877" cy="459" r="3"/>
+              <path class="eye-slash" d="M868 453L886 465" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="row">
+          <label class="check">
+            <input type="checkbox" name="remember">
+            <span class="box"></span>
+            Remember me
+          </label>
+          <a class="link" href="#">Forgot password?</a>
+        </div>
+
+        <button class="btn-primary" type="submit">Log in</button>
+
+        <div class="divider"><span>or continue with</span></div>
+
+        <button class="btn-google" type="button">
+          <img src="{{ url_for('static', filename='img/google.svg') }}" alt="" width="24" height="24">
+          Continue with Google
+        </button>
+      </form>
+
+      {% if has_ep('register') %}
+      <p class="signup">Don’t have an account? <a class="link" href="{{ url_for('register') }}">Sign up</a></p>
+      {% endif %}
+    </section>
+
+    <!-- Right: CENRO login -->
+    <a class="portal-card portal-right" href="{{ CENRO_LOGIN_URL }}">
+      <img src="{{ url_for('static', filename='img/cenro-logo.png') }}" alt="" width="72" height="72">
+      <span>CENRO</span>
+    </a>
+
+    <!-- Right: info panel (under the CENRO card) -->
+    <aside class="info-panel">
+      <h2>WASTE WISE</h2>
+      <p>Know when garbage is collected, join clean-ups, and sell your recyclables, all in one site.</p>
+    </aside>
+  </main>
+
+  <!-- ===== Footer ===== -->
+  <footer class="footer">
+    <p class="tagline">Cleaner City, Greener Tomorrow</p>
+    <div class="footer-row">
+      <span>© 2026 WasteWise</span>
+      <nav>
+        <a href="#">Terms of Service</a>
+        <a href="#">Privacy Policy</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    // Show / hide password
+    const pw = document.getElementById('password');
+    const toggle = document.querySelector('.toggle-pw');
+    toggle.addEventListener('click', () => {
+      const show = pw.type === 'password';
+      pw.type = show ? 'text' : 'password';
+      toggle.setAttribute('aria-pressed', show);
+      toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      toggle.classList.toggle('is-showing', show);
+    });
+  </script>
+</body>
+</html>

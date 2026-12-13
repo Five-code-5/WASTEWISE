@@ -1,39 +1,76 @@
 {% extends "app_base.html" %}
 {% block title %}Participants{% endblock %}
 {% block content %}
-<div>
-  <h1>Participants</h1>
-  <p class="sub">Residents who marked "I'm interested" on your approved events. Only name and barangay are shown.</p>
-</div>
+<link rel="stylesheet" href="{{ url_for('static', filename='org-participants.css') }}">
 
-{% if sel %}
-<form class="row" method="get" style="max-width:560px">
-  <select name="event" aria-label="Event" style="flex:1 1 260px;width:auto">
-    {% for e in events %}<option value="{{ e.id }}" {{ 'selected' if e.id == sel.id }}>{{ e.title }} · {{ e.event_date.strftime('%b %d, %Y') }}</option>{% endfor %}
-  </select>
-  <button class="btn line" type="submit">Show</button>
-</form>
+<div class="org-participants">
+  <header class="pp-head">
+    <h1>Participants</h1>
+    <p>Residents who showed interest in your events. Joining is voluntary.</p>
+  </header>
 
-<div class="card flush">
-  <div class="card-head">
-    <div><h2>Interested residents</h2><span class="muted">{{ sel.title }} · {{ sel.place }}</span></div>
-    <span class="badge">{{ people|length }} total</span>
-  </div>
-  {% if people %}
-  <div class="scroll"><table>
-    <thead><tr><th>Name</th><th>Barangay</th><th>Marked interested</th></tr></thead>
-    <tbody>
-    {% for i in people %}
-      <tr>
-        <td><b>{{ i.user.name }}</b></td>
-        <td>{{ i.user.barangay.name if i.user.barangay else '-' }}</td>
-        <td class="muted">{{ i.created_at.strftime('%b %d') }}</td>
-      </tr>
+  {% if events %}
+  <form method="get" class="pp-pick" id="pick-form">
+    <label class="pp-select">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+      <span>Event:</span>
+      <select name="event" id="event-select" aria-label="Choose an event">
+        {% for e in events %}
+          <option value="{{ e.id }}" {{ 'selected' if selected and e.id == selected.id }}>{{ e.title }} ({{ e.event_date.strftime('%b') }} {{ e.event_date.day }})</option>
+        {% endfor %}
+      </select>
+      <svg class="pp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </label>
+    <noscript><button type="submit" class="pp-go">Show</button></noscript>
+  </form>
+
+  <section class="pp-card">
+    <header class="pp-card-head">
+      <h2>Interested residents</h2>
+      <span class="pp-total">{{ total }} total</span>
+    </header>
+
+    <div class="pp-row pp-th" aria-hidden="true"><span>Name</span><span>Barangay</span><span>Marked interested</span></div>
+
+    {% for i in rows %}
+    <div class="pp-row">
+      <div class="pp-name">
+        <span class="pp-avatar">{{ i.user.name.split()[:2]|map('first')|join|upper }}</span>
+        <b>{{ i.user.name }}</b>
+      </div>
+      <div data-label="Barangay">{{ i.user.barangay.name if i.user.barangay else 'Not set' }}</div>
+      <div class="pp-date" data-label="Marked interested">{{ i.created_at.strftime('%b') }} {{ i.created_at.day }}</div>
+    </div>
+    {% else %}
+    <p class="pp-none">No residents have marked interest in this event yet.</p>
     {% endfor %}
-    </tbody></table></div>
-  {% else %}<div class="empty">Nobody yet.</div>{% endif %}
+
+    {% if pages > 1 %}
+    <footer class="pp-foot">
+      <span>Showing {{ rows|length }} of {{ total }}</span>
+      <span class="pp-pages">
+        {% for p in range(1, pages + 1) %}
+          <a href="{{ url_for('participants', event=selected.id, page=p) }}" class="{{ 'on' if p == page }}">{{ p }}</a>
+        {% endfor %}
+      </span>
+    </footer>
+    {% endif %}
+  </section>
+  {% else %}
+  <section class="pp-card pp-empty">
+    <h2>No approved events yet</h2>
+    <p>Once CENRO approves an event, residents who show interest appear here.</p>
+    <a class="pp-btn" href="{{ url_for('create_event') }}">Create event <span aria-hidden="true">+</span></a>
+  </section>
+  {% endif %}
 </div>
-{% else %}
-<div class="card"><p class="muted" style="margin:0">You don't have any approved events yet. Once CENRO approves one, residents can mark interest.</p></div>
-{% endif %}
+
+{% include "_org_footer.html" %}
+
+<script>
+(function () {
+  var sel = document.getElementById('event-select');
+  if (sel) sel.addEventListener('change', function () { document.getElementById('pick-form').submit(); });
+})();
+</script>
 {% endblock %}
