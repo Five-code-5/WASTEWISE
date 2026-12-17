@@ -1,9 +1,9 @@
 {#- Partners sign-in (Organization + Junkshop on ONE page).  Save this file as  partner/templates/login.html  -#}
 {#- Where the two corner buttons go. Replace the address if a site moves. -#}
-{%- set RESIDENT_LOGIN_URL = 'http://127.0.0.1:5003/login' -%}
-{%- set CENRO_LOGIN_URL    = 'http://127.0.0.1:5001/login' -%}
+{%- set RESIDENT_LOGIN_URL = 'https://wastewise-resident.vercel.app/login' -%}
+{%- set CENRO_LOGIN_URL    = 'https://wastewise-cenro.vercel.app/login' -%}
 {#- Junkshops sign up on the new page (Junkshop tab) of the resident site -#}
-{%- set JUNKSHOP_SIGNUP_URL = 'http://127.0.0.1:5003/register?portal=junkshop' -%}
+{%- set JUNKSHOP_SIGNUP_URL = 'https://wastewise-resident.vercel.app/register?portal=junkshop' -%}
 {%- set mode = 'junkshop' if ((request.form.get('portal') or request.args.get('portal')) == 'junkshop') else 'organization' -%}
 <!DOCTYPE html>
 <html lang="en">

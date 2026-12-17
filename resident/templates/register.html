@@ -1,7 +1,7 @@
 {#- Resident + Junkshop sign-up on ONE page. The tabs switch between the two forms without reloading. -#}
 {#- Where the two corner buttons go -#}
-{%- set PARTNER_LOGIN_URL = 'http://127.0.0.1:5002/login' -%}
-{%- set CENRO_LOGIN_URL   = 'http://127.0.0.1:5001/login' -%}
+{%- set PARTNER_LOGIN_URL = 'https://wastewise-partner.vercel.app/login' -%}
+{%- set CENRO_LOGIN_URL   = 'https://wastewise-cenro.vercel.app/login' -%}
 {%- set mode = 'junkshop' if (form.get('account_type') == 'junkshop' or request.args.get('portal') == 'junkshop') else 'resident' -%}
 <!doctype html>
 <html lang="en">
