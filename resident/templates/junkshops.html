@@ -1,63 +1,124 @@
-{% extends "app_base.html" %}
-{% block title %}Junk shops{% endblock %}
-{% macro open_badge(s) %}{% set open = s.listing.is_open(now) if s.listing else none %}{% if open is not none %}<span class="badge {{ '' if open else 'wait' }}">{{ 'Open' if open else 'Closed' }}</span>{% endif %}{% endmacro %}
+{#- Resident Junk shops (design: HIFI junk) -#}
+{% extends "site_base.html" %}
+{% from "icons.html" import icon %}
+{% from "parts.html" import brgy_picker with context %}
+{% block title %}Junk Shops{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
 {% block content %}
-<div>
-  <h1>Junk shops</h1>
-  <p class="sub">Find where to bring your recyclables.</p>
+
+<div class="page-head">
+  <div>
+    <h1>Junk shops and recycling centers</h1>
+    <p>Find where to bring your recyclables.</p>
+  </div>
+  {{ brgy_picker(barangays(), g.user.barangay_id) }}
 </div>
 
-<form class="row" method="get" role="search">
-  {% if m %}<input type="hidden" name="m" value="{{ m }}">{% endif %}
-  <input name="q" value="{{ q }}" placeholder="Search shops or materials" aria-label="Search junk shops" style="flex:1 1 260px;width:auto">
-  <button class="btn" type="submit">Search</button>
-  {% if q or m %}<a class="btn line" href="{{ url_for('junkshops') }}">Clear</a>{% endif %}
-</form>
-
-<div class="row">
-  <a class="btn pill small {{ '' if not m else 'line' }}" href="{{ url_for('junkshops', q=q or None) }}">All</a>
-  {% for mat in materials %}
-    <a class="btn pill small {{ '' if m == mat else 'line' }}" href="{{ url_for('junkshops', q=q or None, m=mat) }}">{{ mat }}</a>
-  {% endfor %}
+<div class="filter-bar js-bar">
+  <form class="search" method="get" action="{{ url_for('junkshops') }}" role="search">
+    {% if m %}<input type="hidden" name="m" value="{{ m }}">{% endif %}
+    {{ icon('search', 20) }}
+    <input name="q" value="{{ q }}" placeholder="Search shops or materials" aria-label="Search shops or materials">
+  </form>
+  <nav class="chips" aria-label="Material">
+    <a class="chip {{ 'on' if not m }}" href="{{ url_for('junkshops', q=q or None) }}">All</a>
+    {% for f in filters %}<a class="chip {{ 'on' if m == f }}" href="{{ url_for('junkshops', q=q or None, m=f) }}">{{ f }}</a>{% endfor %}
+  </nav>
 </div>
 
-{% if shops %}
-<div class="grid2">
-  <div class="card flush" style="flex:2 1 320px;min-width:0">
+<div class="js-grid">
+  <section class="shop-list" aria-label="Junk shops">
     {% for s in shops %}
-      <a class="pick {{ 'sel' if s.id == sel.id }}" href="{{ url_for('junkshops', q=q or None, m=m, shop=s.id) }}">
-        <div style="display:flex;justify-content:space-between;gap:12px">
+      {%- set lst = s.listing -%}
+      {%- set open = lst.is_open(now) if lst else none -%}
+      <article class="card shop-card {{ 'sel' if sel and s.id == sel.id }}">
+        <a class="cover" href="{{ url_for('junkshops', shop=s.id, q=q or None, m=m) }}" aria-label="Show {{ s.org_name or s.name }} on the map"></a>
+        <span class="shop-tile {{ 'closed' if open == false }}"><img src="{{ url_for('static', filename='img/store-tile.svg') }}" alt="" width="44" height="44"></span>
+        <span class="shop-body">
           <b>{{ s.org_name or s.name }}</b>
-          <span>{% if s.barangay_id == g.user.barangay_id %}<span class="badge">Your barangay</span> {% endif %}{{ open_badge(s) }}</span>
-        </div>
-        <span class="muted">{{ s.address or 'No address given' }}{% if s.barangay %} · {{ s.barangay.name }}{% endif %}{% if s.listing and s.listing.hours_text(now) %} · {{ s.listing.hours_text(now) }}{% endif %}</span>
-        {% if s.shop_materials %}<br><span style="font-size:14px">Accepts: {{ s.shop_materials|map(attribute='material')|join(', ') }}</span>{% endif %}
-      </a>
+          <span class="shop-line">
+            <span>{{ icon('pin', 15) }}{{ s.barangay.name if s.barangay else 'Iligan City' }}</span>
+            {% if lst and lst.hours_text(now) %}<span>{{ icon('clock', 15) }}{{ lst.hours_text(now) }}</span>{% endif %}
+          </span>
+          <span class="mchips">{% for x in s.shop_materials if x.accepted %}{% if loop.index <= 3 %}<span class="mchip">{{ x.short }}</span>{% endif %}{% endfor %}</span>
+        </span>
+        {% if open is not none %}<span class="open-pill {{ '' if open else 'closed' }}"><i></i>{{ 'Open now' if open else 'Closed' }}</span>{% endif %}
+        <button class="view-link" type="button" data-open="shop-{{ s.id }}">View details {{ icon('arrow', 14) }}</button>
+      </article>
+    {% else %}
+      <p class="card empty-card">{{ 'No shops match your search.' if q or m else 'No junk shops are listed yet.' }}</p>
     {% endfor %}
-  </div>
+  </section>
 
-  <div class="card wide">
-    <div style="display:flex;justify-content:space-between;gap:12px">
-      <h2 style="font-size:20px">{{ sel.org_name or sel.name }}</h2>{{ open_badge(sel) }}
-    </div>
-    <dl class="detail" style="margin:0 0 16px">
-      <dt>Address</dt><dd>{{ where }}</dd>
-      {% if sel.listing and sel.listing.opens_at %}<dt>Hours</dt><dd>{{ sel.listing.opens_at.strftime('%I:%M %p').lstrip('0') }} to {{ sel.listing.closes_at.strftime('%I:%M %p').lstrip('0') }}</dd>{% endif %}
-      <dt>Contact</dt>
-      <dd>{{ sel.name }}{% if sel.phone %} · <a href="tel:{{ sel.phone }}">{{ sel.phone }}</a>{% endif %}</dd>
-      {% if sel.shop_materials %}
-      <dt>Accepts</dt>
-      <dd>{% for x in sel.shop_materials %}<b>{{ x.material }}</b>{% if x.price_per_kg is not none %} · ₱{{ x.price_per_kg }}/kg{% endif %}{% if x.note %} · <span class="muted">{{ x.note }}</span>{% endif %}<br>{% endfor %}
-        <span class="muted" style="font-size:13px">Prices may change. Confirm at the shop.</span></dd>
-      {% endif %}
-    </dl>
-    <iframe class="map" title="Map of {{ sel.org_name or sel.name }}" loading="lazy"
-            src="https://maps.google.com/maps?q={{ where|urlencode }}&output=embed"></iframe>
-    <a class="btn small line" style="margin-top:12px" target="_blank" rel="noopener"
-       href="https://www.google.com/maps/search/?api=1&query={{ where|urlencode }}">Open in Google Maps</a>
-  </div>
+  <section class="card map-card" aria-label="Map">
+    <div id="map" class="map"></div>
+    <div class="map-legend"><span><i class="d-open"></i>Open now</span><span><i class="d-closed"></i>Closed</span></div>
+    {% if not pins %}<p class="map-empty">Shops appear here once they pin their location.</p>{% endif %}
+  </section>
 </div>
-{% else %}
-<div class="card"><p class="muted" style="margin:0">{{ 'No junk shops match your search.' if q or m else 'No junk shops are listed yet.' }}</p></div>
-{% endif %}
+
+{% for s in shops %}
+<dialog class="pf-dialog shop-dialog" id="shop-{{ s.id }}" aria-label="{{ s.org_name or s.name }}">
+  <form method="dialog">
+    <h2>{{ s.org_name or s.name }}</h2>
+    <ul class="pf-lines">
+      <li>{{ icon('pin', 18) }}<span>{{ [s.address, s.barangay.name if s.barangay else none, 'Iligan City']|select|join(', ') }}</span></li>
+      {% if s.listing and s.listing.hours_text(now) %}<li>{{ icon('clock', 18) }}<span>{{ s.listing.hours_text(now) }}</span></li>{% endif %}
+      {% if s.phone %}<li>{{ icon('phone', 18) }}<span>{{ s.phone }}</span></li>{% endif %}
+      {% if s.listing and s.listing.buying == false %}<li>{{ icon('info', 18) }}<span>Not buying right now</span></li>{% endif %}
+    </ul>
+    <table class="price-table">
+      {% for x in s.shop_materials if x.accepted %}
+        <tr><th>{{ x.material }}</th><td>{{ ('₱' ~ x.price_per_kg ~ '/kg') if x.price_per_kg is not none else '' }}</td><td>{{ x.note or '' }}</td></tr>
+      {% else %}<tr><td>No materials listed yet.</td></tr>{% endfor %}
+    </table>
+    <p class="dn">Prices are optional and may change. Confirm at the shop.</p>
+    <div class="dbtn"><button class="btn-main" type="submit">Close</button></div>
+  </form>
+</dialog>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script id="pins" type="application/json">{{ pins|tojson }}</script>
+<script>
+(function () {
+  var el = document.getElementById('map');
+  if (!el || !window.L) return;
+  var pins = JSON.parse(document.getElementById('pins').textContent);
+  var sel = {{ (sel.id if sel else none)|tojson }};
+  var map = L.map(el, { zoomControl: false, attributionControl: true, scrollWheelZoom: false });
+  L.control.zoom({ position: 'topright' }).addTo(map);
+  map.attributionControl.setPrefix(false);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+  var img = '{{ url_for("static", filename="img/") }}';
+  var bounds = [];
+  pins.forEach(function (p) {
+    var big = p.id === sel;
+    var icon = L.icon({ iconUrl: img + (big ? 'pin-big.svg' : p.open ? 'pin.svg' : 'pin-grey.svg'),
+                        iconSize: big ? [54, 72] : [36, 49], iconAnchor: big ? [27, 71] : [18, 48], popupAnchor: [0, big ? -64 : -42] });
+    var m = L.marker([p.lat, p.lng], { icon: icon, title: p.name, zIndexOffset: big ? 1000 : 0 }).addTo(map);
+    var pop = document.createElement('div');
+    pop.className = 'pop';
+    pop.innerHTML = '<b></b><small></small><span class="row"><span class="open-pill"><i></i></span><button type="button" class="see">View</button></span>';
+    pop.querySelector('b').textContent = p.name;
+    pop.querySelector('small').textContent = p.where;
+    var pill = pop.querySelector('.open-pill');
+    pill.append(p.open ? 'Open now' : 'Closed');
+    if (!p.open) pill.classList.add('closed');
+    pop.querySelector('button').onclick = function () { document.getElementById('shop-' + p.id).showModal(); };
+    m.bindPopup(pop, { closeButton: false, className: 'ww-pop', offset: [0, 0] });
+    m.on('click', function () { if (p.id !== sel) location.href = p.url; });
+    if (big) setTimeout(function () { m.openPopup(); }, 0);
+    bounds.push([p.lat, p.lng]);
+  });
+  var center = pins.filter(function (p) { return p.id === sel; })[0];
+  if (center) map.setView([center.lat, center.lng], 15);
+  else if (bounds.length) map.fitBounds(bounds, { padding: [60, 60], maxZoom: 15 });
+  else map.setView([8.228, 124.245], 13);   // Iligan City
+})();
+</script>
 {% endblock %}

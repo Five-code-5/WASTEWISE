@@ -1,37 +1,91 @@
-{% extends "app_base.html" %}
+{#- Resident Profile (design: HIFI Profile) -#}
+{% extends "site_base.html" %}
+{% from "icons.html" import icon %}
+{% from "parts.html" import switch_form with context %}
 {% block title %}Profile{% endblock %}
 {% block content %}
-<div>
-  <h1>Profile</h1>
-  <p class="sub">{{ g.user.email }} · Manage your account. Reminder and event invitation settings are on the <a href="{{ url_for('schedule') }}">Schedule</a> page.</p>
-</div>
 
-<div class="grid2">
-  <div class="card wide">
-    <h2 style="margin-bottom:16px">Details</h2>
-    <form method="post">
-      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <input type="hidden" name="action" value="profile">
-      <div class="field"><label for="name">Full name</label><input id="name" name="name" required value="{{ g.user.name }}"></div>
-      <div class="field"><label for="phone">Phone (optional)</label><input id="phone" name="phone" value="{{ g.user.phone or '' }}"></div>
-      <div class="field"><label for="barangay_id">Your barangay</label>
-        <select id="barangay_id" name="barangay_id" required>
-          {% for b in barangays %}<option value="{{ b.id }}" {{ 'selected' if g.user.barangay_id == b.id }}>{{ b.name }}</option>{% endfor %}
-        </select></div>
-      <button class="btn" type="submit">Save profile</button>
-    </form>
-  </div>
-
-  <div class="card narrow">
-    <h2 style="margin-bottom:16px">Change password</h2>
-    <form method="post">
-      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <input type="hidden" name="action" value="password">
-      <div class="field"><label for="current">Current password</label><input id="current" name="current" type="password" required></div>
-      <div class="field"><label for="new">New password (8+ characters)</label><input id="new" name="new" type="password" minlength="8" required></div>
-      <div class="field"><label for="confirm">Confirm new password</label><input id="confirm" name="confirm" type="password" minlength="8" required></div>
-      <button class="btn block" type="submit">Change password</button>
-    </form>
+<div class="page-head">
+  <div>
+    <h1>Profile</h1>
+    <p>Manage your account and notifications.</p>
   </div>
 </div>
+
+<div class="pf-grid rp-grid">
+  <section class="card pf-me" aria-label="Your details">
+    <span class="pf-avatar">{% if g.user.avatar_mime %}<img src="{{ url_for('auth.avatar', user_id=g.user.id, token=g.user.avatar) }}" alt="">{% else %}{{ g.user.initials }}{% endif %}</span>
+    <h2>{{ g.user.name }}</h2>
+    <p class="pf-mail">{{ icon('mail', 17) }}{{ g.user.email }}</p>
+    <button class="pf-brgy" type="button" data-open="dlg-profile">{{ icon('pin', 16) }}Barangay: {{ g.user.barangay.name if g.user.barangay else 'Select barangay' }}</button>
+    <button class="btn-main" type="button" data-open="dlg-profile">Edit profile {{ icon('edit', 16) }}</button>
+  </section>
+
+  <section class="card pf-settings" aria-label="Settings">
+    <button class="pf-row pf-link" type="button" data-open="dlg-profile">
+      <span class="pf-ic">{{ icon('pin', 22) }}</span>
+      <span class="pf-t"><b>My barangay</b><small>Used for your collection schedule and events</small></span>
+      <span class="pf-val">{{ g.user.barangay.name if g.user.barangay else 'Select barangay' }}</span>{{ icon('chevron-right', 18) }}
+    </button>
+    <div class="pf-row">
+      <span class="pf-ic">{{ icon('bell', 22) }}</span>
+      <span class="pf-t"><b>Reminders</b><small>Collection day alerts and segregation tips</small></span>
+      {{ switch_form(url_for('toggle_switch'), 'remind_day_before', prefs.remind_day_before, 'Reminders') }}
+    </div>
+    <div class="pf-row">
+      <span class="pf-ic">{{ icon('megaphone', 22) }}</span>
+      <span class="pf-t"><b>Event invitations</b><small>Clean-up events in your barangay</small></span>
+      {{ switch_form(url_for('toggle_switch'), 'notify_events', prefs.notify_events, 'Event invitations') }}
+    </div>
+    <a class="pf-row pf-link" href="#">
+      <span class="pf-ic">{{ icon('lifebuoy', 22) }}</span>
+      <span class="pf-t"><b>Help Center</b><small>Guides and support</small></span>
+      {{ icon('chevron-right', 18) }}
+    </a>
+    <a class="pf-row pf-link" href="#">
+      <span class="pf-ic">{{ icon('doc', 22) }}</span>
+      <span class="pf-t"><b>Terms of Service and Privacy Policy</b><small>How your information is used</small></span>
+      {{ icon('chevron-right', 18) }}
+    </a>
+  </section>
+</div>
+
+<form class="pf-logout" method="post" action="{{ url_for('auth.logout') }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <button class="btn-out" type="submit">Log out {{ icon('logout', 16) }}</button>
+</form>
+
+<dialog class="pf-dialog" id="dlg-profile" aria-labelledby="t-profile">
+  <form method="post" action="{{ url_for('profile') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="profile">
+    <h2 id="t-profile">Edit profile</h2>
+    <label for="d-name">Full name</label>
+    <input id="d-name" name="name" required maxlength="120" value="{{ g.user.name }}">
+    <label for="d-phone">Phone (optional)</label>
+    <input id="d-phone" name="phone" type="tel" maxlength="30" value="{{ g.user.phone or '' }}" placeholder="09XX XXX XXXX">
+    <label for="d-brgy">Barangay</label>
+    <select id="d-brgy" name="barangay_id" required>
+      <option value="" disabled {{ 'selected' if not g.user.barangay_id }}>Select barangay</option>
+      {% for b in barangays %}<option value="{{ b.id }}" {{ 'selected' if b.id == g.user.barangay_id }}>{{ b.name }}</option>{% endfor %}
+    </select>
+    <p class="dn"><button class="see" type="button" data-open="dlg-pw">Change password</button></p>
+    <div class="dbtn"><button class="btn-out" type="submit" formmethod="dialog" formnovalidate>Cancel</button><button class="btn-main" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog class="pf-dialog" id="dlg-pw" aria-labelledby="t-pw">
+  <form method="post" action="{{ url_for('profile') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="password">
+    <h2 id="t-pw">Change password</h2>
+    <label for="p-cur">Current password</label>
+    <input id="p-cur" name="current" type="password" required autocomplete="current-password">
+    <label for="p-new">New password (8+ characters)</label>
+    <input id="p-new" name="new" type="password" minlength="8" required autocomplete="new-password">
+    <label for="p-conf">Confirm new password</label>
+    <input id="p-conf" name="confirm" type="password" minlength="8" required autocomplete="new-password">
+    <div class="dbtn"><button class="btn-out" type="submit" formmethod="dialog" formnovalidate>Cancel</button><button class="btn-main" type="submit">Change password</button></div>
+  </form>
+</dialog>
 {% endblock %}

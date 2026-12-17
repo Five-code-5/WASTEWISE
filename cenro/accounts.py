@@ -11,7 +11,8 @@ from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 
 from shared.db import db
-from shared.models import CENRO, JUNKSHOP, YOUTH, Event, EventInterest, User
+from shared.files import send_bytes
+from shared.models import CENRO, JUNKSHOP, YOUTH, Event, EventInterest, User, utcnow
 from shared.services import today_local
 from shared.web import login_required
 
@@ -52,7 +53,7 @@ def register_accounts(app):
                    .order_by(User.created_at.desc()).all())
         rows = (User.query.filter_by(role=SHOW[show], approval="approved")
                 .order_by(User.org_name, User.name).all())
-        has_doc = {u.id for u in pending if u.role == JUNKSHOP and permit_path(PERMIT_DIR, u.id)}
+        has_doc = {u.id for u in pending if u.role == JUNKSHOP and (u.permit_mime or permit_path(PERMIT_DIR, u.id))}
         return render_template("accounts.html", pending=pending, rows=rows, show=show, tab=tab,
                                form=form or {}, org_types=ORG_TYPES, has_org_type=hasattr(User, "org_type"),
                                has_doc=has_doc, today=today, initials=initials,
@@ -116,10 +117,14 @@ def register_accounts(app):
                 flash(f"Cannot approve: the business permit is {state}.", "error")
             else:
                 user.approval = "approved"
+                user.reviewed_at = utcnow()
+                user.review_note = (request.form.get("note") or "").strip()[:255] or None
                 db.session.commit()
                 flash("Account approved. They can sign in now.", "ok")
         elif action == "reject":
             user.approval = "rejected"
+            user.reviewed_at = utcnow()
+            user.review_note = (request.form.get("note") or "").strip()[:255] or None
             db.session.commit()
             flash("Account rejected.", "ok")
         else:
@@ -145,7 +150,9 @@ def register_accounts(app):
     @login_required(roles=(CENRO,))
     def account_permit(user_id):
         user = db.get_or_404(User, user_id)
-        path = permit_path(PERMIT_DIR, user.id) if user.role == JUNKSHOP else None
+        if user.role == JUNKSHOP and user.permit_mime:
+            return send_bytes(user.permit_data, user.permit_mime, user.permit_name)
+        path = permit_path(PERMIT_DIR, user.id) if user.role == JUNKSHOP else None   # older uploads on disk
         if path is None:
             abort(404)
         return send_file(path)

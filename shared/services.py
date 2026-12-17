@@ -69,19 +69,19 @@ def upcoming_pickups(schedules, count=4, today=None):
     return result
 
 
-def month_grid(schedules, year, month, today=None):
-    """Weeks (Monday first) of day cells for one month, marking pickup days."""
+def month_grid(schedules, year, month, today=None, firstweekday=0):
+    """Weeks of day cells for one month (Monday first, or 6 for Sunday first), marking pickup days."""
     today = today or today_local()
     by_day = {s.weekday: s for s in schedules}
     first_dates = {s.weekday: today + timedelta(days=(s.weekday - today.weekday()) % 7)
                    for s in schedules}
     weeks = []
-    for week in _calendar.Calendar(firstweekday=0).monthdatescalendar(year, month):
+    for week in _calendar.Calendar(firstweekday=firstweekday).monthdatescalendar(year, month):
         row = []
         for d in week:
             s = by_day.get(d.weekday())
             late = bool(s and s.status != "on_schedule" and d == first_dates[d.weekday()])
-            row.append({"day": d.day, "in_month": d.month == month, "today": d == today,
+            row.append({"date": d, "day": d.day, "in_month": d.month == month, "today": d == today,
                         "pickup": s is not None, "late": late})
         weeks.append(row)
     return weeks

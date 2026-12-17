@@ -1,25 +1,86 @@
-{% extends "app_base.html" %}
+{#- Junk shop Materials accepted (design: HIFI JUNK MATERIALS) -#}
+{% extends "site_base.html" %}
+{% from "icons.html" import icon %}
 {% block title %}Materials{% endblock %}
+{% set TILE = {'Plastic bottles': '#DBE9F7', 'Paper and newspapers': '#F5ECD2', 'Metal scraps': '#E4E8EC',
+               'Glass bottles': '#D5EFEC', 'Cardboard': '#F2DFC4', 'Aluminum cans': '#E6E6EE'} %}
 {% block content %}
-<div>
-  <h1>Materials accepted</h1>
-  <p class="sub">Tell residents what you buy or accept. Prices are optional. They may change, so residents should confirm at the shop.</p>
+{%- set f = form if form else {} -%}
+
+<div class="page-head">
+  <div>
+    <h1>Materials accepted</h1>
+    <p>Tell residents what you buy or accept. Add a photo so they can recognize it.</p>
+  </div>
+  <a class="btn-main" href="{{ url_for('materials') }}#add">Add material {{ icon('plus', 18) }}</a>
 </div>
 
-<form method="post" class="card flush">
-  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  <div class="scroll"><table>
-    <thead><tr><th>Material</th><th>Accepted</th><th>Price per kg (optional)</th><th>Notes</th></tr></thead>
-    <tbody>
-    {% for m in materials %}{% set row = have.get(m) %}
-      <tr>
-        <td><b>{{ m }}</b></td>
-        <td><input type="checkbox" name="on_{{ loop.index0 }}" aria-label="Accept {{ m }}" style="width:22px;height:22px;min-height:0;accent-color:var(--primary)" {{ 'checked' if row }}></td>
-        <td><input name="price_{{ loop.index0 }}" inputmode="decimal" placeholder="0.00" aria-label="{{ m }} price per kg" style="max-width:140px" value="{{ row.price_per_kg if row and row.price_per_kg is not none else '' }}"></td>
-        <td><input name="note_{{ loop.index0 }}" maxlength="120" placeholder="e.g. clean and dry only" aria-label="{{ m }} notes" value="{{ row.note if row and row.note else '' }}"></td>
-      </tr>
-    {% endfor %}
-    </tbody></table></div>
-  <div style="padding:18px 22px;border-top:1px solid var(--line)"><button class="btn" type="submit">Save materials</button></div>
-</form>
+<div class="mt-grid">
+  <section class="card mt-table">
+    <div class="mt-row mt-th"><span>Material</span><span>Accepted</span><span>Price per kg (optional)</span><span>Notes</span><span>Edit</span></div>
+    <div class="mt-body">
+      {% for m in rows %}
+        <div class="mt-row">
+          <span class="mt-name">
+            <span class="mt-tile" style="background: {{ TILE.get(m.material, '#EEE8E2') }}">
+              {% if m.photo_mime %}<img src="{{ url_for('material_photo', material_id=m.id) }}" alt="">{% else %}{{ icon('image', 26) }}{% endif %}
+            </span>
+            <span class="txt"><b>{{ m.material }}</b><small>{{ (m.photo_title ~ ' · ') if m.photo_title }}{{ ('Uploaded ' if m.photo_mime or m.photo_title else 'Added ') ~ m.created_at.strftime('%b ') ~ m.created_at.day if m.created_at else '' }}</small></span>
+          </span>
+          <form class="sw-form" method="post" action="{{ url_for('toggle_material', material_id=m.id) }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button type="submit" class="switch {{ 'on' if m.accepted }}" role="switch" aria-checked="{{ 'true' if m.accepted else 'false' }}" aria-label="Accept {{ m.material }}"><i></i></button>
+          </form>
+          <span class="mt-price"><small>PHP</small><b>{{ m.price_per_kg if m.price_per_kg is not none else '—' }}</b></span>
+          <span class="mt-note">{{ m.note or '' }}</span>
+          <a class="mt-edit" href="{{ url_for('materials', edit=m.id) }}#add" aria-label="Edit {{ m.material }}">{{ icon('edit', 16) }}</a>
+        </div>
+      {% else %}
+        <p class="empty mt-empty">No materials yet. Add the first one on the right.</p>
+      {% endfor %}
+    </div>
+    <footer class="mt-foot">{{ rows|length }} material{{ 's' if rows|length != 1 }} · {{ rows|selectattr('accepted')|list|length }} accepted</footer>
+  </section>
+
+  <section class="card mt-form" id="add">
+    <h2>{{ 'Edit material' if editing else 'Add material' }}</h2>
+    {% if free or editing %}
+    <form method="post" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      {% if editing %}<input type="hidden" name="id" value="{{ editing.id }}">{% endif %}
+      {%- set cur = f.get('material', editing.material if editing else '') -%}
+      <label for="m-type">Material type</label>
+      <div class="fld sel"><select id="m-type" name="material" required>
+        <option value="" disabled {{ 'selected' if not cur }}>Select material</option>
+        {% for name in free %}<option {{ 'selected' if name == cur }}>{{ name }}</option>{% endfor %}
+      </select>{{ icon('chevron', 18) }}</div>
+      <label for="m-price">Price per kg (optional)</label>
+      <div class="fld"><input id="m-price" name="price" inputmode="decimal" placeholder="0.00" value="{{ f.get('price', editing.price_per_kg if editing and editing.price_per_kg is not none else '') }}"></div>
+      <label for="m-note">Notes (optional)</label>
+      <div class="fld"><input id="m-note" name="note" maxlength="120" placeholder="Example: clean and dry only" value="{{ f.get('note', editing.note if editing and editing.note else '') }}"></div>
+      <label for="m-title">Photo title</label>
+      <div class="fld"><input id="m-title" name="photo_title" maxlength="120" placeholder="Enter a title for the photo" value="{{ f.get('photo_title', editing.photo_title if editing and editing.photo_title else '') }}"></div>
+      <label for="m-photo">Photo</label>
+      <label class="upload small" for="m-photo">
+        <span class="up-ic">{{ icon('image', 20) }}</span>
+        <span><b>Upload a photo</b><small id="m-photo-name">JPG or PNG, up to 5 MB</small></span>
+      </label>
+      <input id="m-photo" name="photo" type="file" accept="image/png,image/jpeg" hidden
+             onchange="document.getElementById('m-photo-name').textContent = this.files[0] ? this.files[0].name : ''">
+      <button class="btn-main" type="submit">{{ 'Save material' if editing else 'Add material' }} {{ icon('check' if editing else 'plus', 18) }}</button>
+    </form>
+    {% if editing %}
+      <div class="mt-edit-actions">
+        <a class="see" href="{{ url_for('materials') }}">Cancel editing</a>
+        <form method="post" action="{{ url_for('delete_material', material_id=editing.id) }}" onsubmit="return confirm('Remove {{ editing.material }} from your list?')">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="see danger" type="submit">Remove material</button>
+        </form>
+      </div>
+    {% endif %}
+    {% else %}
+      <p class="empty">All material types are on your list. Use Edit to change one.</p>
+    {% endif %}
+    <div class="pf-note mt-info">{{ icon('info', 20) }}<span><b>Prices are optional.</b><small>They may change. Residents confirm at the shop.</small></span></div>
+  </section>
+</div>
 {% endblock %}

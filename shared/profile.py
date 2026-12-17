@@ -1,43 +1,20 @@
 import secrets
-from pathlib import Path
 
-from flask import flash, g, redirect, render_template, request, url_for
+from flask import abort, flash, g, redirect, render_template, request, url_for
 
 from .db import db
+from .files import read_upload
 from .services import today_local
-from .web import STATIC_DIR, login_required
-
-# Profile photos: JPG or PNG, up to 5 MB. The file type is checked from the file's first bytes,
-# not from its name, and the saved name is random.
-AVATAR_MAX = 5 * 1024 * 1024
-AVATAR_TYPES = {b"\xff\xd8\xff": ".jpg", b"\x89PNG\r\n\x1a\n": ".png"}
-
-
-def _avatar_dir():
-    folder = Path(STATIC_DIR) / "uploads" / "avatars"
-    folder.mkdir(parents=True, exist_ok=True)
-    return folder
-
-
-def _delete_avatar_file(user):
-    if user.avatar:
-        (_avatar_dir() / Path(user.avatar).name).unlink(missing_ok=True)
+from .web import login_required
 
 
 def _save_avatar(user, file):
     """Returns an error message, or None when the photo was saved."""
-    data = file.stream.read(AVATAR_MAX + 1) if file else b""
-    if not data:
-        return "Choose a photo first."
-    if len(data) > AVATAR_MAX:
-        return "The photo must be 5 MB or smaller."
-    ext = next((e for magic, e in AVATAR_TYPES.items() if data.startswith(magic)), None)
-    if ext is None:
-        return "Use a JPG or PNG photo."
-    name = secrets.token_hex(16) + ext
-    (_avatar_dir() / name).write_bytes(data)
-    _delete_avatar_file(user)
-    user.avatar = name
+    data, mime, problem = read_upload(file)
+    if problem:
+        return "Choose a photo first." if problem == "Choose a file first." else problem
+    user.avatar_data, user.avatar_mime = data, mime
+    user.avatar = secrets.token_hex(8)   # new name, so browsers don't show the cached old photo
     return None
 
 
@@ -72,8 +49,7 @@ def register_profile(app, roles, templates=None):
                     db.session.commit()
                     flash("Profile photo updated.", "ok")
             elif action == "remove_avatar":
-                _delete_avatar_file(g.user)
-                g.user.avatar = None
+                g.user.avatar = g.user.avatar_data = g.user.avatar_mime = None
                 db.session.commit()
                 flash("Profile photo removed.", "ok")
             else:
@@ -86,4 +62,31 @@ def register_profile(app, roles, templates=None):
                     db.session.commit()
                     flash("Profile saved.", "ok")
             return redirect(url_for("profile"))
-        return render_template(templates.get(g.user.role, "staff_profile.html"), today=today_local())
+        from .services import get_prefs
+        return render_template(templates.get(g.user.role, "staff_profile.html"), today=today_local(),
+                               prefs=get_prefs(g.user))
+
+
+def register_switches(app, roles, keys):
+    """POST /settings/switch flips one on/off setting (a Preference column, or a ShopListing one
+    written as 'listing.<column>') and goes back to the page it came from."""
+    from .models import ShopListing
+    from .services import get_prefs
+
+    @app.post("/settings/switch")
+    @login_required(roles=roles)
+    def toggle_switch():
+        key = request.form.get("key", "")
+        if key not in keys:
+            abort(400)
+        if key.startswith("listing."):
+            target = g.user.listing or ShopListing(user_id=g.user.id)
+            db.session.add(target)
+            key = key.split(".", 1)[1]
+        else:
+            target = get_prefs(g.user)
+        current = getattr(target, key)
+        setattr(target, key, not (True if current is None else current))   # None = column default (on)
+        db.session.commit()
+        nxt = request.form.get("next") or ""
+        return redirect(nxt if nxt.startswith("/") and not nxt.startswith("//") else url_for("dashboard"))

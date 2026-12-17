@@ -42,7 +42,7 @@
     <details class="user-menu">
       <summary>
         <span class="avatar">
-          {%- if g.user.avatar %}<img src="{{ url_for('static', filename='uploads/avatars/' ~ g.user.avatar) }}" alt="">{% else %}{{ g.user.initials }}{% endif -%}
+          {%- if g.user.avatar_mime %}<img src="{{ url_for('auth.avatar', user_id=g.user.id, token=g.user.avatar) }}" alt="">{% else %}{{ g.user.initials }}{% endif -%}
         </span>
         <span class="user-text"><b>{{ nm }}</b><small>Organization</small></span>
         <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>

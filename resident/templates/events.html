@@ -1,22 +1,39 @@
-{% extends "app_base.html" %}
+{#- Resident Clean-up events (design: HIFI EVENT) -#}
+{% extends "site_base.html" %}
+{% from "icons.html" import icon %}
+{% from "parts.html" import brgy_picker, event_card with context %}
 {% block title %}Clean-up events{% endblock %}
 {% block content %}
-<div>
-  <h1>Clean-up events</h1>
-  <p class="sub">Events are invitations. Join only if you would like to. The organizer sees your name and barangay when you tap "I'm interested".</p>
+
+<div class="page-head">
+  <div>
+    <h1>Clean-up events</h1>
+    <p>Events are invitations. Join only if you would like to.</p>
+  </div>
+  {{ brgy_picker(barangays(), g.user.barangay_id) }}
 </div>
 
-<div class="row">
-  {% for key, label in scopes.items() %}
-    <a class="btn pill {{ '' if scope == key else 'line' }}" href="{{ url_for('events', scope=key if key != 'all' else None) }}">{{ label }}</a>
+<div class="filter-bar">
+  <nav class="chips" aria-label="Show">
+    {% for key, label in scopes.items() %}
+      <a class="chip {{ 'on' if scope == key }}" href="{{ url_for('events', scope=key if key != 'all' else None, sort=sort if sort != 'soonest' else None) }}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <form class="sort" method="get" action="{{ url_for('events') }}">
+    {% if scope != 'all' %}<input type="hidden" name="scope" value="{{ scope }}">{% endif %}
+    <label class="select-pill sm">
+      <span>Sort:</span>
+      <select name="sort" aria-label="Sort events" onchange="this.form.submit()">
+        {% for key, label in sorts.items() %}<option value="{{ key }}" {{ 'selected' if sort == key }}>{{ label }}</option>{% endfor %}
+      </select>
+      {{ icon('chevron', 16) }}
+    </label>
+  </form>
+</div>
+
+<section class="ev-grid ev-page">
+  {% for e in rows %}{{ event_card(e, e.id in mine, scope=scope if scope != 'all' else '') }}{% else %}
+    <p class="card empty-card">{{ 'No upcoming events yet. Check back soon.' if scope == 'all' else 'No events here.' }}</p>
   {% endfor %}
-</div>
-
-{% if rows %}
-<div class="cards">
-  {% for e in rows %}{% include "_event_card.html" %}{% endfor %}
-</div>
-{% else %}
-<div class="card"><p class="muted" style="margin:0">{{ 'No upcoming events yet. Check back soon.' if scope == 'all' else 'No events here.' }}</p></div>
-{% endif %}
+</section>
 {% endblock %}

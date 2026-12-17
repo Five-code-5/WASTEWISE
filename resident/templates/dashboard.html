@@ -1,82 +1,69 @@
-{% extends "app_base.html" %}
+{#- Resident Home (design: HIFI DASHBOARD) -#}
+{% extends "site_base.html" %}
+{% from "icons.html" import icon %}
+{% from "parts.html" import brgy_picker, switch_form, event_card, shop_card with context %}
 {% block title %}Home{% endblock %}
 {% block content %}
-<div>
-  <h1>Welcome, {{ g.user.name.split(' ')[0] }}</h1>
-  <p class="sub">Here is what is coming up in Barangay {{ g.user.barangay.name }}.</p>
-</div>
 
-<div class="grid2">
-  {% if nxt %}
-  {% set nrow = rows|selectattr('weekday_name', 'equalto', nxt.weekday_name)|first %}
-  <div class="pickup wide">
-    <small>Next collection</small>
-    <div class="when">{{ nxt.weekday_name }}, {{ nxt.date.strftime('%B %d') }}</div>
-    <div>{{ nxt.label }}{% if nxt.time_note %} · {{ nxt.time_note }}{% endif %}{% if nrow and nrow.collects %} · {{ nrow.collects }}{% endif %}</div>
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px">
-      <span>
-        <span class="badge {{ '' if nxt.status == 'on_schedule' else 'wait' }}">{{ nxt.status_label }}</span>
-        {% if nxt.status_note %}<span style="margin-left:8px">{{ nxt.status_note }}</span>{% endif %}
-      </span>
-      <a class="btn line" href="{{ url_for('schedule') }}">View schedule</a>
+<section class="hero">
+  <svg class="hero-leaf" width="48" height="48" viewBox="95 151 48 48" fill="none" aria-hidden="true">
+    <path d="M97 196.5C95.8 171.9 111.4 155.7 140.5 153C140.5 181.8 124.3 196.8 99.7 196.5" stroke="#2FA95F" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M97 196.5C106 183.9 115.6 174.9 128.5 168" stroke="#2FA95F" stroke-width="5.4" stroke-linecap="round"/>
+  </svg>
+  <div class="hero-text">
+    <h1>Welcome back, {{ g.user.name }}!</h1>
+    <p>Together for a cleaner and greener community.</p>
+  </div>
+  <img class="hero-art tall" src="{{ url_for('static', filename='img/hero-art-tall.svg') }}" alt="" width="632" height="122">
+  {{ brgy_picker(barangays(), g.user.barangay_id) }}
+  <span class="hero-badge"><img src="{{ url_for('static', filename='img/recycle-badge.svg') }}" alt="" width="64" height="62"></span>
+</section>
+
+<section class="rd-top">
+  <article class="next-card">
+    <img class="truck" src="{{ url_for('static', filename='img/truck.svg') }}" alt="" width="135" height="100">
+    {% if nxt %}
+      <small class="eyebrow">Next collection</small>
+      <h2>{{ nxt.weekday_name }}, {{ nxt.date.strftime('%b ') ~ nxt.date.day }}</h2>
+      <p class="when">{{ icon('clock', 18) }}{{ nxt.time_note ~ ' · ' if nxt.time_note }}Residual waste</p>
+      {% if nxt.status != 'on_schedule' %}<p class="late">{{ nxt.status_label }}{% if nxt.status_note %}: {{ nxt.status_note }}{% endif %}</p>{% endif %}
+      <div class="remind"><span>Remind me</span>{{ switch_form(url_for('toggle_switch'), 'remind_day_before', prefs.remind_day_before, 'Remind me the day before') }}</div>
+    {% else %}
+      <small class="eyebrow">Next collection</small>
+      <h2>Not posted yet</h2>
+      <p class="when">{{ 'CENRO hasn’t posted a schedule for your barangay yet.' if g.user.barangay_id else 'Choose your barangay to see your collection days.' }}</p>
+    {% endif %}
+    <a class="view-sched" href="{{ url_for('schedule') }}">View schedule {{ icon('arrow', 16) }}</a>
+  </article>
+
+  <article class="card rem-card" id="notifications">
+    <header class="card-h"><h2>Reminders</h2><a class="see" href="{{ url_for('schedule') }}">See all</a></header>
+    <div class="rem-list">
+      {% for r in reminders %}
+        <a class="rem" href="{{ r.href }}">
+          <span class="ico round k-{{ r.kind }}">{{ icon(r.icon, 20) }}</span>
+          <span class="txt"><b>{{ r.title }}</b><small>{{ r.text }}</small></span>
+          {{ icon('chevron-right', 18) }}
+        </a>
+      {% else %}
+        <p class="empty">Nothing to remind you about right now.</p>
+      {% endfor %}
     </div>
-  </div>
-  {% else %}
-  <div class="card wide">
-    <h2>No schedule yet</h2>
-    <p class="muted" style="margin-bottom:0">CENRO hasn't posted a collection schedule for your barangay yet. Check back soon.</p>
-  </div>
-  {% endif %}
+  </article>
+</section>
 
-  <div class="card narrow">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px">
-      <h2>Reminders</h2>
-      <a href="{{ url_for('schedule') }}" style="font-size:13px">Settings</a>
-    </div>
-    {% set ns = namespace(any=false) %}
-    {% if nxt and prefs.notify_delays and nxt.status != 'on_schedule' %}{% set ns.any = true %}
-      <div class="list-row"><span><b>Pickup {{ nxt.status_label|lower }}</b><br><span class="muted">{{ nxt.status_note or 'Check the schedule for updates.' }}</span></span></div>
-    {% endif %}
-    {% if nxt and prefs.remind_day_before and nxt.days_away <= 1 and nxt.status == 'on_schedule' %}{% set ns.any = true %}
-      <div class="list-row"><span><b>Segregate your waste before collection</b><br><span class="muted">Collection is {{ nxt.label|lower }}. No segregation, no collection.</span></span></div>
-    {% endif %}
-    {% if prefs.notify_events and upcoming_events %}{% set ns.any = true %}{% set e = upcoming_events[0] %}
-      <div class="list-row"><span><b>Event invitation: {{ e.title }}</b><br><span class="muted">{{ e.event_date.strftime('%b %d') }} · {{ e.place }}</span></span></div>
-    {% endif %}
-    {% if not ns.any %}<p class="muted" style="margin-bottom:0">Nothing to remind you about right now.</p>{% endif %}
-  </div>
-</div>
+<header class="sec-h"><h2>Upcoming clean-up events</h2><a class="see" href="{{ url_for('events') }}">See all {{ icon('arrow', 18) }}</a></header>
+<section class="ev-grid">
+  {% for e in upcoming_events %}{{ event_card(e, e.id in mine, back='home') }}{% else %}
+    <p class="card empty-card">No upcoming events yet. Check back soon.</p>
+  {% endfor %}
+</section>
 
-<div>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px">
-    <h2 style="font-size:18px">Upcoming clean-up events</h2>
-    <a href="{{ url_for('events') }}" style="font-size:13px">See all</a>
-  </div>
-  {% if upcoming_events %}
-  <div class="cards">
-    {% set back = 'home' %}
-    {% for e in upcoming_events %}{% include "_event_card.html" %}{% endfor %}
-  </div>
-  {% else %}<div class="card"><p class="muted" style="margin:0">No upcoming events yet.</p></div>{% endif %}
-</div>
+<header class="sec-h"><h2>Nearby junk shops</h2><a class="see" href="{{ url_for('junkshops') }}">See all {{ icon('arrow', 18) }}</a></header>
+<section class="shop-grid">
+  {% for s in shops %}{{ shop_card(s, now, url_for('junkshops', shop=s.id)) }}{% else %}
+    <p class="card empty-card">No junk shops are listed yet.</p>
+  {% endfor %}
+</section>
 
-<div>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px">
-    <h2 style="font-size:18px">Nearby junk shops</h2>
-    <a href="{{ url_for('junkshops') }}" style="font-size:13px">See all</a>
-  </div>
-  {% if shops %}
-  <div class="cards">
-    {% for s in shops %}
-      <a class="card" style="text-decoration:none;color:inherit" href="{{ url_for('junkshops', shop=s.id) }}">
-        <div style="display:flex;justify-content:space-between;gap:12px">
-          <b>{{ s.org_name or s.name }}</b>
-          {% if s.barangay_id == g.user.barangay_id %}<span class="badge">Your barangay</span>{% endif %}
-        </div>
-        <span class="muted" style="font-size:14px">{{ s.address or 'No address given' }}{% if s.barangay %} · {{ s.barangay.name }}{% endif %}</span>
-      </a>
-    {% endfor %}
-  </div>
-  {% else %}<div class="card"><p class="muted" style="margin:0">No junk shops are listed yet.</p></div>{% endif %}
-</div>
 {% endblock %}

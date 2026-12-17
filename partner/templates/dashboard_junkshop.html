@@ -1,68 +1,75 @@
-{% extends "app_base.html" %}
+{#- Junk shop Home (design: HIFI JUNK HOME) -#}
+{% extends "site_base.html" %}
+{% from "icons.html" import icon %}
+{% from "parts.html" import stat, steps, switch_form with context %}
 {% block title %}Home{% endblock %}
 {% block content %}
-<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
-  <div>
-    <h1>Welcome, {{ g.user.org_name or g.user.name }}</h1>
-    <p class="sub">Keep your listing up to date so residents can find you.</p>
+
+<section class="hero">
+  <svg class="hero-leaf" width="48" height="48" viewBox="95 151 48 48" fill="none" aria-hidden="true">
+    <path d="M97 196.5C95.8 171.9 111.4 155.7 140.5 153C140.5 181.8 124.3 196.8 99.7 196.5" stroke="#2FA95F" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M97 196.5C106 183.9 115.6 174.9 128.5 168" stroke="#2FA95F" stroke-width="5.4" stroke-linecap="round"/>
+  </svg>
+  <div class="hero-text">
+    <h1>Welcome back, {{ g.user.org_name or g.user.name }}!</h1>
+    <p>Keep your listing up to date so residents can find you.</p>
   </div>
-  <a class="btn" href="{{ url_for('materials') }}">Edit materials</a>
-</div>
+  <img class="hero-art" src="{{ url_for('static', filename='img/dash-hero-art-orange.svg') }}" alt="" width="632" height="66">
+  <a class="btn-main hero-cta" href="{{ url_for('listing') }}">Edit listing {{ icon('edit', 18) }}</a>
+  <span class="hero-badge"><img src="{{ url_for('static', filename='img/recycle-badge-orange.svg') }}" alt="" width="64" height="62"></span>
+</section>
 
-{% if permit != 'valid' %}
-<div class="flash error" role="status">Your business permit is {{ permit }}. Please contact CENRO to update it.</div>
-{% elif g.user.permit_expiry and (g.user.permit_expiry - today).days <= 30 %}
-<div class="flash error" role="status">Your business permit expires on {{ g.user.permit_expiry.strftime('%B %d, %Y') }}. Renew it and send the new permit to CENRO.</div>
-{% endif %}
+<section class="stat-row" aria-label="Summary">
+  {{ stat('green', 'shield', nums.verify.value, 'Verification', nums.verify.sub, nums.verify.delta, [2, 3, 3, 4, 4, 5]) }}
+  {{ stat('orange', 'store', nums.status.value, 'Shop status', nums.status.sub, nums.status.delta, [4, 4, 5, 4, 5, 5]) }}
+  {{ stat('blue', 'box', nums.materials.value, 'Materials accepted', 'On your listing', nums.materials.delta, [1, 2, 2, 3, 3, 4]) }}
+  {{ stat('yellow', 'search', nums.views.value, 'Resident views', 'This week', nums.views.delta, nums.views.series) }}
+</section>
 
-{% set open = lst.is_open(now) %}
-<div class="stats">
-  <div class="stat"><span>Verification</span><b>Verified</b><span>Approved by CENRO · permit {{ permit }}</span></div>
-  <div class="stat"><span>Shop status</span>
-    <b>{{ 'Hidden' if not lst.listed else ('No hours' if open is none else ('Open' if open else 'Closed')) }}</b>
-    <span>{{ 'Not shown to residents' if not lst.listed else 'Shown to residents' }}</span></div>
-  <div class="stat"><span>Materials accepted</span><b>{{ g.user.shop_materials|length }}</b><span>On your listing</span></div>
-</div>
-
-<div class="grid2">
-  <div class="card wide">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px">
-      <h2>Your listing: what residents see</h2>
-      <a class="btn small line" href="{{ url_for('listing') }}">Edit listing</a>
-    </div>
-    <div style="display:flex;justify-content:space-between;gap:12px">
-      <b style="font-size:18px">{{ g.user.org_name }}</b>
-      {% if lst.listed and open is not none %}<span class="badge {{ '' if open else 'wait' }}">{{ 'Open' if open else 'Closed' }}</span>{% endif %}
-    </div>
-    <span class="muted">{{ g.user.address or 'No address yet' }}{% if g.user.barangay %} · {{ g.user.barangay.name }}{% endif %}</span><br>
-    <span class="muted">{{ lst.hours_text(now) or 'Add your opening hours so residents know when to come.' }}</span>
-    <div class="chips">
-      {% for m in g.user.shop_materials %}<span class="badge">{{ m.material }}</span>{% else %}<span class="muted" style="font-size:14px">No materials yet. <a href="{{ url_for('materials') }}">Add them</a>.</span>{% endfor %}
-    </div>
-  </div>
-
-  <div class="card narrow">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px">
-      <h2>Latest notices</h2>
-      <a href="{{ url_for('notices') }}" style="font-size:13px">See all</a>
-    </div>
-    {% for n in latest %}
-      <div class="list-row">
-        <span><b>{{ n.title }}</b><br><span class="muted">{{ n.place }}{% if n.materials_list %} · {{ n.materials_list|join(', ') }}{% endif %}</span></span>
-        <span class="badge">{{ n.created_at.strftime('%b %d') }}</span>
+<section class="grid-attn">
+  <article class="card mine-card">
+    <header class="card-h"><h2>Your listing: what residents see</h2></header>
+    {%- set open = lst.is_open(now) %}
+    <div class="mine">
+      <img class="mine-photo" src="{{ url_for('shop_photo', shop_id=g.user.id) if lst.photo_mime else url_for('static', filename='img/shop-photo-placeholder.svg') }}" alt="" width="210" height="150">
+      <div class="mine-body">
+        <b>{{ g.user.org_name or g.user.name }}</b>
+        <span>{{ icon('pin', 16) }}{{ [g.user.address, g.user.barangay.name if g.user.barangay else none, 'Iligan City']|select|join(', ') }}</span>
+        {% if lst.hours_text(now) %}<span>{{ icon('clock', 16) }}{{ lst.hours_text(now) }}</span>{% endif %}
+        <span class="mchips">{% for m in g.user.shop_materials if m.accepted %}<span class="mchip">{{ m.short }}</span>{% else %}<a class="see" href="{{ url_for('materials') }}">Add the materials you buy</a>{% endfor %}</span>
       </div>
-    {% else %}
-      <p class="muted" style="margin-bottom:0">No notices yet.</p>
-    {% endfor %}
-  </div>
-</div>
+      {% if open is not none %}<span class="open-pill {{ '' if open else 'closed' }}"><i></i>{{ 'Open now' if open else 'Closed' }}</span>{% endif %}
+    </div>
+    <div class="mine-foot">
+      <span class="tg">Currently open {{ switch_form(url_for('toggle_switch'), 'listing.open_now', lst.open_now != false, 'Currently open') }}</span>
+      <span class="tg">Currently buying {{ switch_form(url_for('toggle_switch'), 'listing.buying', lst.buying != false, 'Currently buying') }}</span>
+      <a class="btn-line edit" href="{{ url_for('listing') }}">Edit listing {{ icon('edit', 16) }}</a>
+    </div>
+    <p class="note-line">{{ icon('info', 16) }}{{ 'Residents see your listing only after CENRO verifies your permit.' if g.user.approval != 'approved' or lst.listed else 'Your listing is hidden. Turn on “Show my shop to residents” in My Listing.' }}</p>
+  </article>
 
-<div>
-  <h2 style="font-size:18px;margin-bottom:12px">How it works</h2>
-  <div class="stats">
-    <div class="stat"><h2>1 · Sign up with shop info</h2><span>Register with your shop details and business permit.</span></div>
-    <div class="stat"><h2>2 · CENRO verifies your permit</h2><span>CENRO checks the permit before your shop goes live.</span></div>
-    <div class="stat"><h2>3 · Residents find your shop</h2><span>Residents see your hours and materials on the Junk Shops page.</span></div>
-  </div>
-</div>
+  <article class="card" id="notifications">
+    <header class="card-h"><h2>Notifications</h2>
+      {% if notifications %}<form class="read-form" method="post" action="{{ url_for('notifications_read') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="see" type="submit">Mark all read</button></form>{% endif %}
+    </header>
+    <div class="notif-list">
+      {% for n in notifications %}
+        <div class="notif">
+          <span class="ico round k-{{ n.kind }}">{{ icon(n.icon, 20) }}</span>
+          <span class="txt"><b>{{ n.title }}</b><small>{{ n.when }}</small></span>
+          {% if n.unread %}<i class="dot" title="New"></i>{% endif %}
+        </div>
+      {% else %}
+        <p class="empty">No notifications yet.</p>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+
+<h2 class="how-title">How it works</h2>
+{{ steps([('Sign up with shop info', 'Submit your shop details, location and permit.'),
+          ('CENRO verifies your permit', 'Your listing stays hidden until CENRO approves it.'),
+          ('Residents find your shop', 'Residents search and see what you accept.')]) }}
+<p class="footnote">{{ icon('info', 16) }} Prices are optional and may change. Residents should confirm at the shop.</p>
 {% endblock %}

@@ -1,6 +1,11 @@
 {% extends "app_base.html" %}
 {% block title %}{{ 'Edit event' if editing else 'Create event' }}{% endblock %}
 {% block content %}
+<style>
+  .oe-recy-h { display: flex; align-items: center; gap: 14px; margin: 22px 0 4px; font-size: 15px; }
+  .oe-recy-h span { padding: 4px 10px; border-radius: 12px; background: #FBEFB8; color: #8A6A00; font-size: 12px; font-weight: 700; }
+  .oe-recy-note { margin: 10px 0 0; font-size: 12.5px; color: #8A7A50; }
+</style>
 <link rel="stylesheet" href="{{ url_for('static', filename='org-event.css') }}">
 <div class="org-event">
   <header class="oe-head">
@@ -62,6 +67,22 @@
           <label for="description">Details</label>
           <textarea id="description" name="description" maxlength="2000" placeholder="Describe the event, what to bring and what to expect">{{ form.get('description', '') }}</textarea>
         </div>
+
+        <p class="oe-recy-h"><b>Recyclables needed</b><span>Optional</span></p>
+        <div class="oe-two">
+          <div class="oe-field">
+            <label for="recyclables">Material type</label>
+            <select id="recyclables" name="recyclables">
+              <option value="">None needed</option>
+              {% for m in materials %}<option {{ 'selected' if form.get('recyclables') == m }}>{{ m }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="oe-field">
+            <label for="quantity">Quantity (approx.)</label>
+            <div class="oe-input"><input id="quantity" name="quantity" maxlength="60" placeholder="Enter quantity" value="{{ form.get('quantity', '') }}"></div>
+          </div>
+        </div>
+        <p class="oe-recy-note">Optional. Residents donate only if they want to.</p>
 
         <div class="oe-actions">
           <a class="oe-btn oe-btn-line" href="{{ url_for('my_events' if editing else 'dashboard') }}">Cancel</a>

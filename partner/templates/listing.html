@@ -1,54 +1,126 @@
-{% extends "app_base.html" %}
+{#- Junk shop My listing (design: HIFI JUNK LISTING) -#}
+{% extends "site_base.html" %}
+{% from "icons.html" import icon %}
+{% from "parts.html" import shop_card with context %}
 {% block title %}My listing{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
 {% block content %}
-{% set f = request.form %}
-<div>
-  <h1>My listing</h1>
-  <p class="sub">This is what residents see when they search for junk shops.</p>
+{%- set f = request.form if request.method == 'POST' else {} -%}
+{%- set opens = f.get('opens_at', lst.opens_at.strftime('%H:%M') if lst.opens_at else '') -%}
+{%- set closes = f.get('closes_at', lst.closes_at.strftime('%H:%M') if lst.closes_at else '') -%}
+
+<div class="page-head">
+  <div>
+    <h1>My listing</h1>
+    <p>This is what residents see when they search for junk shops.</p>
+  </div>
 </div>
 
-<div class="grid2">
-  <div class="card wide">
-    <form method="post">
-      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <div class="field"><label for="org_name">Shop name</label>
-        <input id="org_name" name="org_name" required maxlength="120" value="{{ f.get('org_name', g.user.org_name or '') }}"></div>
-      <div class="row">
-        <div class="field" style="flex:1 1 200px"><label for="name">Owner / contact person</label>
-          <input id="name" name="name" required maxlength="120" value="{{ f.get('name', g.user.name) }}"></div>
-        <div class="field" style="flex:1 1 200px"><label for="phone">Contact number</label>
-          <input id="phone" name="phone" maxlength="30" placeholder="09XX XXX XXXX" value="{{ f.get('phone', g.user.phone or '') }}"></div>
-      </div>
-      <div class="field"><label for="address">Address / location</label>
-        <input id="address" name="address" maxlength="255" placeholder="Street, purok or landmark" value="{{ f.get('address', g.user.address or '') }}">
-        <span class="muted" style="font-size:13px">Barangay {{ g.user.barangay.name if g.user.barangay else '-' }} (set by CENRO)</span></div>
-      <div class="row">
-        <div class="field" style="flex:1 1 200px"><label for="opens_at">Opens at</label>
-          <input id="opens_at" name="opens_at" type="time" value="{{ f.get('opens_at', lst.opens_at.strftime('%H:%M') if lst.opens_at else '') }}"></div>
-        <div class="field" style="flex:1 1 200px"><label for="closes_at">Closes at</label>
-          <input id="closes_at" name="closes_at" type="time" value="{{ f.get('closes_at', lst.closes_at.strftime('%H:%M') if lst.closes_at else '') }}"></div>
-      </div>
-      <label class="toggle" style="margin:0">Show my shop to residents
-        <input type="checkbox" name="listed" {{ 'checked' if (f.get('listed') == 'on' if f else lst.listed) }}></label>
-      <button class="btn" style="margin-top:12px" type="submit">Save changes</button>
-    </form>
-  </div>
+<div class="ls-grid">
+  <form class="card ls-form" method="post" enctype="multipart/form-data" id="listing-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="lat" id="f-lat" value="{{ lst.lat if lst.lat is not none else '' }}">
+    <input type="hidden" name="lng" id="f-lng" value="{{ lst.lng if lst.lng is not none else '' }}">
+    <h2>Shop details</h2>
 
-  <div class="card narrow">
-    <h2 style="margin-bottom:12px">Preview: what residents see</h2>
-    <div style="border:1px solid var(--line);border-radius:14px;padding:14px">
-      <div style="display:flex;justify-content:space-between;gap:12px">
-        <b>{{ g.user.org_name }}</b>
-        {% set open = lst.is_open(now) %}
-        {% if not lst.listed %}<span class="badge bad">Hidden</span>
-        {% elif open is not none %}<span class="badge {{ '' if open else 'wait' }}">{{ 'Open' if open else 'Closed' }}</span>{% endif %}
-      </div>
-      <span class="muted" style="font-size:14px">{{ lst.hours_text(now) or 'No hours set' }}</span><br>
-      <span style="font-size:14px">Accepts: {{ g.user.shop_materials|map(attribute='material')|join(', ') or 'nothing listed yet' }}</span>
+    <label for="f-shop">Shop name</label>
+    <div class="fld"><input id="f-shop" name="org_name" required maxlength="120" value="{{ f.get('org_name', g.user.org_name or '') }}" placeholder="Shop name"></div>
+
+    <div class="two">
+      <div><label for="f-owner">Owner / contact person</label>
+        <div class="fld">{{ icon('user', 18) }}<input id="f-owner" name="name" required maxlength="120" value="{{ f.get('name', g.user.name) }}" placeholder="Full name"></div></div>
+      <div><label for="f-phone">Contact number</label>
+        <div class="fld">{{ icon('phone', 18) }}<input id="f-phone" name="phone" type="tel" maxlength="30" value="{{ f.get('phone', g.user.phone or '') }}" placeholder="09XX XXX XXXX"></div></div>
     </div>
-    <h2 style="margin:18px 0 12px">Location on map</h2>
-    <iframe class="map" title="Map of your shop" loading="lazy" src="https://maps.google.com/maps?q={{ where|urlencode }}&output=embed"></iframe>
-    <p class="muted" style="font-size:13px;margin:12px 0 0">Keep your hours accurate. Residents plan their trips from your listing.</p>
+
+    <label for="f-addr">Address / location</label>
+    <div class="addr">
+      <div class="fld">{{ icon('pin', 18) }}<input id="f-addr" name="address" maxlength="255" value="{{ f.get('address', g.user.address or '') }}" placeholder="Street, barangay"></div>
+      <button class="btn-out pin-btn" type="button" id="pin-btn">Pin on map</button>
+    </div>
+
+    <div class="two">
+      <div><label for="f-open">Opens at</label>
+        <div class="fld sel">{{ icon('clock', 18) }}<select id="f-open" name="opens_at">
+          <option value="" {{ 'selected' if not opens }}>Not set</option>
+          {% for v, label in times %}<option value="{{ v }}" {{ 'selected' if v == opens }}>{{ label }}</option>{% endfor %}
+        </select>{{ icon('chevron', 18) }}</div></div>
+      <div><label for="f-close">Closes at</label>
+        <div class="fld sel">{{ icon('clock', 18) }}<select id="f-close" name="closes_at">
+          <option value="" {{ 'selected' if not closes }}>Not set</option>
+          {% for v, label in times %}<option value="{{ v }}" {{ 'selected' if v == closes }}>{{ label }}</option>{% endfor %}
+        </select>{{ icon('chevron', 18) }}</div></div>
+    </div>
+
+    <label class="ph">Shop photo</label>
+    <div class="upload">
+      <img id="photo-preview" src="{{ url_for('shop_photo', shop_id=g.user.id) if lst.photo_mime else url_for('static', filename='img/shop-photo-placeholder.svg') }}" alt="" width="130" height="82">
+      <span><b>Upload a photo of your shop</b><small id="photo-name">{{ lst.photo_name or 'JPG or PNG, up to 5 MB' }}</small></span>
+      <label class="btn-out up-btn" for="f-photo">{{ icon('upload', 16) }}Upload photo</label>
+      <input id="f-photo" name="photo" type="file" accept="image/png,image/jpeg" hidden>
+    </div>
+
+    <div class="show-row">
+      <b>Show my shop to residents</b>
+      <label class="switch-box"><input type="checkbox" name="listed" {{ 'checked' if (f.get('listed') == 'on' if f else lst.listed) }}><span class="switch"><i></i></span></label>
+    </div>
+    <p class="note-line">{{ icon('info', 16) }}{{ 'Your listing is hidden until CENRO verifies your permit.' if g.user.approval != 'approved' else 'Your permit is verified. Residents can see your shop while this is on.' }}</p>
+
+    <div class="buttons">
+      <a class="btn-out cancel" href="{{ url_for('dashboard') }}">Cancel</a>
+      <button class="btn-main" type="submit">Save changes {{ icon('check', 16) }}</button>
+    </div>
+  </form>
+
+  <div class="ls-side">
+    <section class="card ls-preview">
+      <h2>Preview: what residents see</h2>
+      {{ shop_card(g.user, now, tone='orange', details=true) }}
+    </section>
+    <section class="card ls-map">
+      <h2>Location on map</h2>
+      <div id="map" class="map small"></div>
+      <p class="cap">Drag the pin or use Pin on map to set your exact location.</p>
+    </section>
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script>
+(function () {
+  var lat = document.getElementById('f-lat'), lng = document.getElementById('f-lng');
+  // photo: show the chosen file right away
+  var file = document.getElementById('f-photo');
+  file.addEventListener('change', function () {
+    if (!file.files[0]) return;
+    document.getElementById('photo-name').textContent = file.files[0].name;
+    document.getElementById('photo-preview').src = URL.createObjectURL(file.files[0]);
+  });
+  if (!window.L) return;
+  var start = lat.value ? [+lat.value, +lng.value] : [8.228, 124.245];   // Iligan City
+  var map = L.map('map', { zoomControl: false, scrollWheelZoom: false }).setView(start, lat.value ? 16 : 13);
+  map.attributionControl.setPrefix(false);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+  var icon = L.icon({ iconUrl: '{{ url_for("static", filename="img/pin-big-orange.svg") }}', iconSize: [54, 72], iconAnchor: [27, 71] });
+  var pin = null;
+  function place(at) {
+    if (!pin) {
+      pin = L.marker(at, { icon: icon, draggable: true, title: 'Your shop' }).addTo(map);
+      pin.on('dragend', function () { save(pin.getLatLng()); });
+    } else pin.setLatLng(at);
+    save(pin.getLatLng());
+  }
+  function save(p) { lat.value = p.lat.toFixed(6); lng.value = p.lng.toFixed(6); }
+  if (lat.value) place(start);
+  map.on('click', function (e) { place(e.latlng); });
+  document.getElementById('pin-btn').addEventListener('click', function () {
+    place(map.getCenter());
+    document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+})();
+</script>
 {% endblock %}

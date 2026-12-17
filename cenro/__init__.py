@@ -29,7 +29,7 @@ NAV = [
 def create_app():
     app = Flask(__name__, static_folder=str(STATIC_DIR))
     init_db(app)
-    register_web(app, key="cenro", roles=(CENRO,), theme="green", brand="Waste Wise",
+    register_web(app, key="cenro", roles=(CENRO,), theme="green", brand="WasteWise",
                  portal_label="CENRO", home_endpoint="dashboard", nav=NAV)
     register_accounts(app)
     register_schedule(app)

@@ -15,14 +15,11 @@ from pathlib import Path
 from flask import flash, redirect, render_template, request, session, url_for
 
 from shared.db import db
-from shared.models import JUNKSHOP, RESIDENT, Barangay, User
+from shared.files import DOCUMENTS, read_upload
+from shared.models import JUNKSHOP, RESIDENT, Barangay, User, utcnow
 from shared.services import today_local
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-PERMIT_EXTS = {".jpg", ".jpeg", ".png", ".pdf"}          # NEW
-PERMIT_MAX_BYTES = 5 * 1024 * 1024                        # NEW  (5 MB)
-# NEW: one folder for the whole project, so the CENRO site can open the permits too
-PERMIT_DIR = Path(__file__).resolve().parents[1] / "instance" / "permits"
 
 
 def _make_username(email):                                 # NEW
@@ -57,8 +54,7 @@ def register_signup(app):
                 except ValueError:
                     permit_expiry = None
                 permit = request.files.get("permit_file")
-                ext = Path(permit.filename).suffix.lower() if permit and permit.filename else ""
-                permit_bytes = permit.read(PERMIT_MAX_BYTES + 1) if ext in PERMIT_EXTS else b""
+                permit_bytes, permit_mime, permit_problem = read_upload(permit, DOCUMENTS)
 
                 if not org_name:
                     problem = "Shop name is required."
@@ -68,10 +64,8 @@ def register_signup(app):
                     problem = "Choose the barangay of your shop."
                 elif not permit_no or permit_expiry is None:
                     problem = "Permit number and expiry date are required."
-                elif ext not in PERMIT_EXTS:
-                    problem = "Upload your permit as a JPG, PNG or PDF."
-                elif not permit_bytes or len(permit_bytes) > PERMIT_MAX_BYTES:
-                    problem = "The permit file must be under 5 MB."
+                elif permit_problem:
+                    problem = "Upload your permit as a JPG, PNG or PDF, up to 5 MB."
                 elif len(password) < 8:
                     problem = "Password must be at least 8 characters."
                 elif password != request.form.get("confirm"):
@@ -85,14 +79,11 @@ def register_signup(app):
                     user = User(name=org_name, username=_make_username(email), email=email,
                                 role=JUNKSHOP, org_name=org_name, barangay_id=barangay.id,
                                 permit_no=permit_no, permit_expiry=permit_expiry,
-                                approval="pending")
+                                approval="pending", permit_data=permit_bytes, permit_mime=permit_mime,
+                                permit_name=Path(permit.filename).name[:120], permit_sent_at=utcnow())
                     user.set_password(password)
                     db.session.add(user)
                     db.session.commit()
-                    # Keep the permit picture/PDF on disk, named after the account id.
-                    # (CENRO's Accounts page opens it with the "View document" link.)
-                    PERMIT_DIR.mkdir(parents=True, exist_ok=True)
-                    (PERMIT_DIR / f"{user.id}{ext}").write_bytes(permit_bytes)
                     flash("Registration sent. CENRO will review your shop and permit. "
                           "You can sign in on the Partners portal once it is approved.", "ok")
                     return redirect(url_for("auth.login"))

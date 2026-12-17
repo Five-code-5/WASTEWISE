@@ -4,15 +4,16 @@ from flask import Flask, g, render_template
 from sqlalchemy import func
 
 from shared.db import db, init_db
-from shared.models import JUNKSHOP, YOUTH, Event, EventInterest, PictureNotice, utcnow
-from shared.services import now_local, today_local
-from shared.profile import register_profile
+from shared.models import JUNKSHOP, YOUTH, Event, EventInterest, utcnow
+from shared.services import today_local
+from shared.profile import register_profile, register_switches
 from shared.web import STATIC_DIR, login_required, register_web
 
 from .events import interest_counts, register_events
-from .listing import get_listing, register_listing
+from .listing import register_listing
 from .notices import register_notices
 from .participants import register_participants
+from .shop import register_shop, shop_home
 from .signup import register_signup
 
 # Menus by role. A page only shows once it exists.
@@ -25,13 +26,13 @@ NAV = {
         ("Participants", "participants"),
         ("Profile", "profile"),
     ],
-    JUNKSHOP: [
+    JUNKSHOP: [   # the first five are the top bar of the design, the rest go under "More"
         ("Home", "dashboard"),
         ("My Listing", "listing"),
         ("Materials", "materials"),
-        ("Notices", "notices"),
-        ("Clean-up events", "events"),
+        ("Verification", "verification"),
         ("Profile", "profile"),
+        ("Notices", "notices"),
     ],
 }
 
@@ -75,7 +76,7 @@ def create_app():
     app = Flask(__name__, static_folder=str(STATIC_DIR))
     init_db(app)
     register_web(
-        app, key="partner", roles=(YOUTH, JUNKSHOP), brand="Waste Wise",
+        app, key="partner", roles=(YOUTH, JUNKSHOP), brand="WasteWise",
         theme={"default": "green", YOUTH: "yellow", JUNKSHOP: "orange"},
         portal_label={"default": "Organization and Junk shop", YOUTH: "Organization", JUNKSHOP: "Junk shop"},
         home_endpoint="dashboard", nav=NAV,
@@ -85,7 +86,10 @@ def create_app():
     register_participants(app)
     register_notices(app)
     register_listing(app)
-    register_profile(app, (YOUTH, JUNKSHOP), templates={YOUTH: "profile_org.html"})
+    register_profile(app, (YOUTH, JUNKSHOP), templates={YOUTH: "profile_org.html", JUNKSHOP: "profile_shop.html"})
+    register_shop(app)
+    register_switches(app, (JUNKSHOP,), ("listing.open_now", "listing.buying", "listing.listed",
+                                         "notify_verification", "notify_listing"))
 
     @app.get("/")
     @login_required(roles=(YOUTH, JUNKSHOP))
@@ -112,9 +116,6 @@ def create_app():
                         .order_by(Event.event_date).limit(4).all())
             return render_template("dashboard_org.html", stats=stats, deltas=deltas, upcoming=upcoming,
                                    counts=interest_counts(), notifications=org_notifications(g.user))
-        latest = PictureNotice.query.order_by(PictureNotice.created_at.desc()).limit(3).all()
-        today = today_local()
-        return render_template("dashboard_junkshop.html", latest=latest, lst=get_listing(g.user),
-                               now=now_local(), today=today, permit=g.user.permit_state(today))
+        return shop_home()
 
     return app

@@ -3,10 +3,13 @@ import calendar
 from flask import flash, g, redirect, render_template, request, url_for
 
 from shared.db import db
-from shared.models import (JUNKSHOP, MATERIALS, RESIDENT, Barangay, Schedule, ShopListing,
-                           ShopMaterial, User)
+from shared.models import (JUNKSHOP, MATERIAL_SHORT, RESIDENT, WEEKDAYS, Barangay, Schedule, ShopListing,
+                           ShopMaterial, ShopView, User)
 from shared.services import get_prefs, month_grid, now_local, today_local, upcoming_pickups
 from shared.web import login_required
+
+
+FILTER_MATERIALS = ["Plastic", "Paper", "Metal", "Glass"]   # the chips on the Junk Shops page
 
 
 def parse_month(value, today):
@@ -42,46 +45,46 @@ def register_pages(app):
                 .order_by(Schedule.weekday).all())
         prev_y, prev_m = shift(year, month, -1)
         next_y, next_m = shift(year, month, 1)
+        upcoming = upcoming_pickups(rows, 4, today)
         return render_template(
             "schedule.html",
-            weeks=month_grid(rows, year, month, today),
+            weeks=month_grid(rows, year, month, today, firstweekday=6),
             month_label=f"{calendar.month_name[month]} {year}",
             prev_month=f"{prev_y}-{prev_m:02d}",
             next_month=f"{next_y}-{next_m:02d}",
-            upcoming=upcoming_pickups(rows, 4, today),
+            upcoming=upcoming,
+            next_date=upcoming[0]["date"] if upcoming else None,
+            pickup_days=[WEEKDAYS[r.weekday][:3] for r in rows],
             prefs=get_prefs(g.user),
             has_rows=bool(rows),
         )
-
-    @app.post("/schedule/reminders")
-    @login_required(roles=(RESIDENT,))
-    def save_reminders():
-        prefs = get_prefs(g.user)
-        prefs.remind_day_before = request.form.get("remind_day_before") == "on"
-        prefs.notify_delays = request.form.get("notify_delays") == "on"
-        prefs.notify_events = request.form.get("notify_events") == "on"
-        db.session.commit()
-        flash("Reminder settings saved.", "ok")
-        return redirect(url_for("schedule"))
 
     @app.get("/junkshops")
     @login_required(roles=(RESIDENT,))
     def junkshops():
         q = (request.args.get("q") or "").strip()[:80]
-        m = request.args.get("m") if request.args.get("m") in MATERIALS else None
+        m = request.args.get("m") if request.args.get("m") in FILTER_MATERIALS else None
         shops = junkshops_for(g.user)
         if q:
             like = f"%{q}%"
             shops = shops.filter(User.org_name.ilike(like) | User.address.ilike(like) | Barangay.name.ilike(like)
                                  | User.shop_materials.any(ShopMaterial.material.ilike(like)))
         if m:
-            shops = shops.filter(User.shop_materials.any(material=m))
+            wanted = [full for full, short in MATERIAL_SHORT.items() if short == m]
+            shops = shops.filter(User.shop_materials.any(ShopMaterial.material.in_(wanted) & ShopMaterial.accepted))
         shops = shops.all()
-        wanted = request.args.get("shop", type=int)
-        sel = next((s for s in shops if s.id == wanted), shops[0] if shops else None)
-        where = ", ".join(filter(None, [sel.address, sel.barangay and sel.barangay.name, "Iligan City"])) if sel else ""
-        return render_template("junkshops.html", shops=shops, sel=sel, q=q, m=m, where=where,
-                               materials=MATERIALS, now=now_local())
+        wanted_id = request.args.get("shop", type=int)
+        sel = next((s for s in shops if s.id == wanted_id), shops[0] if shops else None)
+        if sel and wanted_id == sel.id:
+            db.session.add(ShopView(shop_id=sel.id, viewer_id=g.user.id))   # the shop's "Resident views"
+            db.session.commit()
+        now = now_local()
+        pins = [{"id": s.id, "name": s.org_name or s.name, "lat": s.listing.lat, "lng": s.listing.lng,
+                 "open": bool(s.listing.is_open(now)), "where": s.barangay.name if s.barangay else "Iligan City",
+                 "url": url_for("junkshops", shop=s.id, q=q or None, m=m)}
+                for s in shops if s.listing and s.listing.lat is not None]
+        return render_template("junkshops.html", shops=shops, sel=sel, q=q, m=m, pins=pins,
+                               filters=FILTER_MATERIALS, now=now)
 
     @app.route("/profile", methods=["GET", "POST"])
     @login_required(roles=(RESIDENT,))
@@ -115,5 +118,5 @@ def register_pages(app):
                     db.session.commit()
                     flash("Profile saved.", "ok")
             return redirect(url_for("profile"))
-        return render_template("profile.html", barangays=barangays)
+        return render_template("profile.html", barangays=barangays, prefs=get_prefs(g.user))
     

@@ -4,7 +4,7 @@ from flask import flash, g, redirect, render_template, request, url_for
 from sqlalchemy import func
 
 from shared.db import db
-from shared.models import YOUTH, Barangay, Event, EventInterest
+from shared.models import MATERIALS, YOUTH, Barangay, Event, EventInterest
 from shared.services import today_local
 from shared.web import login_required
 
@@ -66,9 +66,12 @@ def read_event_form(form, today, keep_time=None):
     elif event_date < today:
         problem = "The event date can't be in the past."
 
+    recyclables = form.get("recyclables") if form.get("recyclables") in MATERIALS else None
     fields = {
         "title": title[:120], "description": description[:2000] or None, "place": place[:160],
         "barangay_id": barangay.id if barangay else None, "event_date": event_date, "time_note": time_note,
+        "recyclables": recyclables,
+        "quantity": ((form.get("quantity") or "").strip()[:60] or None) if recyclables else None,
     }
     return fields, problem
 
@@ -90,7 +93,7 @@ def register_events(app):
                 flash("Event sent to CENRO for approval.", "ok")
                 return redirect(url_for("my_events"))
         return render_template("event_form.html", barangays=barangays, today=today,
-                               form=request.form, editing=False, event=None)
+                               form=request.form, editing=False, event=None, materials=MATERIALS)
 
     @app.route("/events/<int:event_id>/edit", methods=["GET", "POST"])
     @login_required(roles=(YOUTH,))
@@ -131,9 +134,10 @@ def register_events(app):
                 "title": event.title, "event_date": event.event_date.isoformat(),
                 "time_note": to_picker_time(event.time_note), "place": event.place,
                 "barangay_id": str(event.barangay_id or ""), "description": event.description or "",
+                "recyclables": event.recyclables or "", "quantity": event.quantity or "",
             }
         return render_template("event_form.html", barangays=barangays, today=today,
-                               form=form, editing=True, event=event)
+                               form=form, editing=True, event=event, materials=MATERIALS)
 
     @app.get("/events")
     @login_required(roles=(YOUTH,))

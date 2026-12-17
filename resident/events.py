@@ -6,7 +6,8 @@ from shared.models import RESIDENT, Event, EventInterest
 from shared.services import today_local
 from shared.web import login_required
 
-SCOPES = {"all": "All", "week": "This week", "mine": "My barangay", "interested": "I'm interested"}
+SCOPES = {"all": "All", "week": "This week", "interested": "I'm interested", "recyclables": "Recyclables needed"}
+SORTS = {"soonest": "Soonest", "newest": "Newest", "popular": "Most interested"}
 
 
 def register_events(app):
@@ -20,16 +21,21 @@ def register_events(app):
         rows = (Event.query.filter(Event.status == "approved", Event.event_date >= today)
                 .order_by(Event.event_date, Event.id).all())
         mine = {i.event_id for i in EventInterest.query.filter_by(user_id=g.user.id).all()}
-        if scope == "mine":
-            rows = [e for e in rows if e.barangay_id in (None, g.user.barangay_id)]
+        if scope == "recyclables":
+            rows = [e for e in rows if e.recyclables]
         elif scope == "week":
             rows = [e for e in rows if (e.event_date - today).days < 7]
         elif scope == "interested":
             rows = [e for e in rows if e.id in mine]
         counts = dict(db.session.query(EventInterest.event_id, func.count(EventInterest.id))
                       .group_by(EventInterest.event_id).all())
+        sort = request.args.get("sort") if request.args.get("sort") in SORTS else "soonest"
+        if sort == "newest":
+            rows.sort(key=lambda e: e.created_at, reverse=True)
+        elif sort == "popular":
+            rows.sort(key=lambda e: counts.get(e.id, 0), reverse=True)
         return render_template("events.html", rows=rows, mine=mine, counts=counts, scope=scope,
-                               scopes=SCOPES)
+                               scopes=SCOPES, sort=sort, sorts=SORTS)
 
     @app.post("/events/<int:event_id>/interest")
     @login_required(roles=(RESIDENT,))

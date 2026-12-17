@@ -6,6 +6,7 @@ from flask import (Blueprint, abort, flash, g, redirect, render_template, reques
                    session, url_for)
 
 from .db import db
+from .files import send_bytes
 from .models import User
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -91,6 +92,16 @@ def register_web(app, *, key, roles, theme, brand, portal_label, home_endpoint, 
     def logout():
         session.clear()
         return redirect(url_for("auth.login"))
+
+    @bp.get("/photo/<int:user_id>/<token>")
+    def avatar(user_id, token):
+        """A profile photo (logged-in users only). token changes with every new photo."""
+        if not session.get("uid"):
+            abort(404)
+        user = db.session.get(User, user_id)
+        if not user or not user.avatar_data or user.avatar != token:
+            abort(404)
+        return send_bytes(user.avatar_data, user.avatar_mime)
 
     app.register_blueprint(bp)
 

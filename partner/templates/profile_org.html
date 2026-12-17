@@ -16,14 +16,14 @@
         <input type="hidden" name="action" value="avatar">
         <label class="op-avatar" for="avatar-file" title="Change profile photo">
           <span class="op-ring"><span class="op-photo">
-            {%- if g.user.avatar %}<img src="{{ url_for('static', filename='uploads/avatars/' ~ g.user.avatar) }}" alt="Profile photo">{% else %}{{ g.user.initials }}{% endif -%}
+            {%- if g.user.avatar_mime %}<img src="{{ url_for('auth.avatar', user_id=g.user.id, token=g.user.avatar) }}" alt="Profile photo">{% else %}{{ g.user.initials }}{% endif -%}
           </span></span>
           <span class="op-cam" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
         </label>
         <input id="avatar-file" name="avatar" type="file" accept="image/png,image/jpeg" hidden>
       </form>
       <p class="op-photo-note" id="photo-msg">Click the photo to change it. JPG or PNG, up to 5 MB.</p>
-      {% if g.user.avatar %}
+      {% if g.user.avatar_mime %}
       <form method="post" class="op-remove">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <input type="hidden" name="action" value="remove_avatar">

@@ -1,0 +1,76 @@
+{#- Junk shop Verification (design: HIFI JUNK VERIFICATION) -#}
+{% extends "site_base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Verification{% endblock %}
+{%- macro day(t) %}{{ (t.strftime('%b ') ~ t.day) if t else '' }}{% endmacro -%}
+{% block content %}
+{%- set u = g.user -%}
+{%- set approved = u.approval == 'approved' -%}
+{%- set reviewed = u.reviewed_at is not none -%}
+
+<div class="page-head">
+  <div>
+    <h1>Verification</h1>
+    <p>CENRO checks your permit before your listing shows to residents.</p>
+  </div>
+</div>
+
+<section class="card vf-steps" aria-label="Progress">
+  {% set steps = [('Submitted', day(u.permit_sent_at or u.created_at), true),
+                  ('Reviewed by CENRO', day(u.reviewed_at) if reviewed else ('Done' if approved else 'Waiting for CENRO'), reviewed or approved),
+                  ('Verified' if approved or not reviewed else 'Changes needed',
+                   ((day(u.reviewed_at) ~ ' · ') if reviewed else '') ~ 'Listing visible to residents' if approved else ('See CENRO notes' if reviewed else 'Not yet'), approved)] %}
+  {% for title, when, done in steps %}
+    {% if not loop.first %}<i class="vf-line {{ 'done' if done }}"></i>{% endif %}
+    <div class="vf-step {{ 'done' if done }}">
+      <span class="vf-dot">{% if done %}{{ icon('check', 20) }}{% else %}{{ loop.index }}{% endif %}</span>
+      <b>{{ title }}</b><small>{{ when }}</small>
+    </div>
+  {% endfor %}
+</section>
+
+<div class="vf-grid">
+  <section class="card vf-doc">
+    <header class="card-h"><h2>Permit document</h2>
+      <span class="open-pill verified {{ '' if approved else 'closed' }}"><i></i>{{ 'Verified' if approved else 'Pending' if u.approval == 'pending' else 'Needs changes' }}</span>
+    </header>
+    <form method="post" enctype="multipart/form-data" id="permit-form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="vf-file">
+        <span class="vf-doc-ic">{{ icon('doc', 28) }}</span>
+        <span class="vf-file-t">
+          <b>{{ u.permit_name or 'No file uploaded yet' }}</b>
+          <small>{{ ('Uploaded ' ~ day(u.permit_sent_at)) if u.permit_sent_at else 'Upload your business permit (JPG, PNG or PDF)' }}</small>
+          <span class="vf-btns">
+            {% if u.permit_mime %}<a class="chip-btn" href="{{ url_for('my_permit') }}" target="_blank" rel="noopener">View</a>{% endif %}
+            <label class="chip-btn" for="permit-file">{{ 'Replace file' if u.permit_mime else 'Upload file' }}</label>
+          </span>
+        </span>
+        <input id="permit-file" name="permit_file" type="file" accept="application/pdf,image/png,image/jpeg" hidden onchange="this.form.submit()">
+      </div>
+    </form>
+    <div class="two vf-ro">
+      <div><label>Permit number</label><div class="fld ro"><input value="{{ u.permit_no or '' }}" readonly aria-label="Permit number"></div></div>
+      <div><label>Permit expiry date</label><div class="fld ro"><input value="{{ u.permit_expiry.strftime('%b %d, %Y') if u.permit_expiry else '' }}" readonly aria-label="Permit expiry date"></div></div>
+    </div>
+    <p class="note-line">{{ icon('info', 16) }}Upload a new file only if CENRO asks for changes or your permit expires.</p>
+    <form method="post" class="vf-resubmit">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="resubmit">
+      <button class="btn-out" type="submit" {{ 'disabled' if not reviewed }}>{{ 'Waiting for CENRO' if not reviewed else 'Resubmit for review' }}</button>
+    </form>
+  </section>
+
+  <section class="card vf-notes">
+    <h2>CENRO notes</h2>
+    <div class="vf-note">
+      <span class="vf-note-h"><span class="vf-note-ic">{{ icon('shield', 16) }}</span><span><b>CENRO</b><small>{{ day(u.reviewed_at) if reviewed else 'Not reviewed yet' }}</small></span></span>
+      <p>{{ u.review_note or ('Permit verified. Your listing is now visible to residents.' if approved else 'CENRO has not reviewed your permit yet. You will get a notification when they do.' if not reviewed else 'CENRO asked for changes. Upload a corrected permit and resubmit.') }}</p>
+    </div>
+    <h3>Status history</h3>
+    <ol class="vf-history">
+      {% for title, at in history %}<li class="{{ 'now' if loop.first }}"><b>{{ title }}</b><small>{{ day(at) }}</small></li>{% endfor %}
+    </ol>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,127 @@
+{#- Pieces repeated across the hi-fi pages.  {% from "parts.html" import event_card, shop_card %} -#}
+{% from "icons.html" import icon %}
+
+{#- "Barangay: ..." pill. Saves the user's barangay (POST /barangay) and comes back here. -#}
+{% macro brgy_picker(barangays, current_id) -%}
+<form class="brgy" method="post" action="{{ url_for('set_barangay') }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+  <label class="select-pill">
+    {{ icon('pin', 20) }}<span>Barangay:</span>
+    <select name="barangay_id" aria-label="Your barangay" onchange="this.form.submit()">
+      <option value="" {{ 'selected' if not current_id }} disabled>Select barangay</option>
+      {% for b in barangays %}<option value="{{ b.id }}" {{ 'selected' if b.id == current_id }}>{{ b.name }}</option>{% endfor %}
+    </select>
+    {{ icon('chevron', 16) }}
+  </label>
+  <noscript><button type="submit">Save</button></noscript>
+</form>
+{%- endmacro %}
+
+{#- On/off switch that saves right away. -#}
+{% macro switch_form(action, key, on, label) -%}
+<form class="sw-form" method="post" action="{{ action }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="key" value="{{ key }}">
+  <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+  <button type="submit" class="switch {{ 'on' if on }}" role="switch" aria-checked="{{ 'true' if on else 'false' }}" aria-label="{{ label }}"><i></i></button>
+</form>
+{%- endmacro %}
+
+{#- Clean-up event card (Resident). -#}
+{% macro event_card(e, interested, back='', scope='') -%}
+<article class="card ev-card">
+  <div class="ev-art">
+    <img src="{{ url_for('static', filename='img/event-art-' ~ ((e.id - 1) % 3 + 1) ~ '.svg') }}" alt="" width="404" height="140" loading="lazy">
+    <span class="ev-date">{{ icon('calendar', 16) }}{{ e.event_date.strftime('%a, %b ') ~ e.event_date.day }}{% if e.time_note %} · {{ e.time_note }}{% endif %}</span>
+  </div>
+  <h3>{{ e.title }}</h3>
+  <div class="ev-meta">
+    <span>{{ icon('pin', 15) }}<em>{{ e.place }}</em></span>
+    <span>{{ icon('user', 15) }}<em>Posted by {{ e.proposer.org_name or e.proposer.name }}</em></span>
+  </div>
+  {% if e.recyclables %}
+    <p class="recy-note">{{ icon('leaf', 15) }}Recyclables needed, if you have any to share</p>
+  {% else %}
+    <p class="recy-note none">No recyclables needed for this event</p>
+  {% endif %}
+  <div class="ev-btns">
+    <button class="btn-out" type="button" data-open="ev-{{ e.id }}">Details</button>
+    <form method="post" action="{{ url_for('toggle_interest', event_id=e.id) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="scope" value="{{ scope }}">
+      <input type="hidden" name="back" value="{{ back }}">
+      <button class="btn-main {{ 'done' if interested }}" type="submit" aria-pressed="{{ 'true' if interested else 'false' }}">
+        {{ "Interested" if interested else "I'm interested" }} {{ icon('check', 16) }}</button>
+    </form>
+  </div>
+</article>
+<dialog class="pf-dialog ev-dialog" id="ev-{{ e.id }}" aria-label="{{ e.title }}">
+  <form method="dialog">
+    <h2>{{ e.title }}</h2>
+    <ul class="pf-lines">
+      <li>{{ icon('calendar', 18) }}<span>{{ e.event_date.strftime('%A, %B ') ~ e.event_date.day }}{% if e.time_note %} · {{ e.time_note }}{% endif %}</span></li>
+      <li>{{ icon('pin', 18) }}<span>{{ e.place }}{% if e.barangay %}, {{ e.barangay.name }}{% endif %}</span></li>
+      <li>{{ icon('user', 18) }}<span>Posted by {{ e.proposer.org_name or e.proposer.name }}</span></li>
+      {% if e.recyclables %}<li>{{ icon('leaf', 18) }}<span>Bring if you can: {{ e.recyclables }}{% if e.quantity %} ({{ e.quantity }}){% endif %}</span></li>{% endif %}
+    </ul>
+    {% if e.description %}<p class="dn ev-about">{{ e.description }}</p>{% endif %}
+    <p class="dn">Events are invitations. The organizer sees your name and barangay when you tap "I'm interested".</p>
+    <div class="dbtn"><button class="btn-main" type="submit">Close</button></div>
+  </form>
+</dialog>
+{%- endmacro %}
+
+{#- Junk shop card (Resident home, Junk Shops list, the shop's own preview). -#}
+{% macro shop_card(s, now, href=none, tone='green', details=false) -%}
+{%- set lst = s.listing -%}
+{%- set open = lst.is_open(now) if lst else none -%}
+<{{ 'a' if href else 'article' }} class="card shop-card" {% if href %}href="{{ href }}"{% endif %}>
+  <span class="shop-tile {{ 'closed' if open == false }}"><img src="{{ url_for('static', filename='img/store-tile' ~ ('-orange' if tone == 'orange' else '') ~ '.svg') }}" alt="" width="44" height="44"></span>
+  <span class="shop-body">
+    <b>{{ s.org_name or s.name }}</b>
+    <span class="shop-line">
+      <span>{{ icon('pin', 15) }}{{ s.barangay.name if s.barangay else 'Iligan City' }}</span>
+      {% if lst and lst.hours_text(now) %}<span>{{ icon('clock', 15) }}{{ lst.hours_text(now) }}</span>{% endif %}
+    </span>
+    <span class="mchips">
+      {% for m in s.shop_materials if m.accepted %}{% if loop.index <= 3 %}<span class="mchip">{{ m.short }}</span>{% endif %}{% endfor %}
+    </span>
+  </span>
+  {% if open is not none %}<span class="open-pill {{ '' if open else 'closed' }}"><i></i>{{ 'Open now' if open else 'Closed' }}</span>{% endif %}
+  {% if details %}<span class="view-link">View details</span>{% endif %}
+</{{ 'a' if href else 'article' }}>
+{%- endmacro %}
+
+{#- One of the four numbers with a small trend line. color: green / orange / blue / purple / yellow -#}
+{% macro stat(color, ic, number, label, sub, delta, series) %}
+<article class="stat c-{{ color }}">
+  <span class="stat-ic">{{ icon(ic, 28) }}</span>
+  <div class="stat-body">
+    <b class="num {{ 'word' if number is string and number|length > 4 }}">{{ number }}</b>
+    <span class="lab">{{ label }}</span>
+    <span class="sub">{{ sub }}</span>
+  </div>
+  {% if delta %}<span class="delta">{{ delta }}</span>{% endif %}
+  {% if series %}
+    {% set mx = [series|max, 1]|max %}
+    {% set pts = [] %}
+    {% for v in series %}{% set _ = pts.append(('M' if loop.first else 'L') ~ (loop.index0 * 100 / ([series|length - 1, 1]|max))|round(1) ~ ' ' ~ (20 - v / mx * 18)|round(1)) %}{% endfor %}
+    {% set line = pts|join(' ') %}
+    <svg class="spark" width="100" height="22" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true">
+      <path d="{{ line }} V22 H0 Z" class="area"/>
+      <path d="{{ line }}" class="line"/>
+    </svg>
+  {% endif %}
+</article>
+{% endmacro %}
+
+{#- "How it works": three numbered steps joined by arrows. steps = [(title, text), ...] -#}
+{% macro steps(items) %}
+<section class="how">
+  {% for title, text in items %}
+    {% if not loop.first %}<i class="join">{{ icon('arrow', 14) }}</i>{% endif %}
+    <article class="step"><span class="n">{{ loop.index }}</span><div><b>{{ title }}</b><small>{{ text }}</small></div></article>
+  {% endfor %}
+</section>
+{% endmacro %}
